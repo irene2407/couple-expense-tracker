@@ -18,6 +18,7 @@
   --bg:#f5f3ee;--card:#fff;--ink:#1f2b28;--sub:#5c6764;--faint:#8a938f;--line:#e5e1d7;
   --pri:#2f7d6d;--pri-soft:#e2f0eb;--exp:#c9503a;--dep:#2b68ad;--inv:#6a52b3;
   --joint:#2f7d6d;--a:#4a74bd;--b:#cc5f84;--c:#d48a1f;
+  --joint-soft:#e6f2ee;--a-soft:#e8eef8;--b-soft:#f8e8ee;--c-soft:#fbf0de;
   --r:16px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -139,10 +140,10 @@ html,body{overflow-x:hidden}
 .methods button small{display:block;font-size:11px;color:var(--dep);font-weight:700}
 .owners{display:flex;gap:6px}
 .owners button{flex:1;padding:10px 2px;border-radius:12px;background:var(--bg);font-weight:700;color:var(--sub);border:2px solid transparent}
-.owners button.on.joint{border-color:var(--joint);color:var(--joint);background:#e6f2ee}
-.owners button.on.a{border-color:var(--a);color:var(--a);background:#e8eef8}
-.owners button.on.b{border-color:var(--b);color:var(--b);background:#f8e8ee}
-.owners button.on.c{border-color:var(--c);color:var(--c);background:#fbf0de}
+.owners button.on.joint{border-color:var(--joint);color:var(--joint);background:var(--joint-soft)}
+.owners button.on.a{border-color:var(--a);color:var(--a);background:var(--a-soft)}
+.owners button.on.b{border-color:var(--b);color:var(--b);background:var(--b-soft)}
+.owners button.on.c{border-color:var(--c);color:var(--c);background:var(--c-soft)}
 .btns{display:flex;gap:8px;margin-top:20px}
 .btn{flex:1;padding:14px;border-radius:14px;font-weight:700;font-size:16px;background:var(--bg)}
 .btn.pri{background:var(--pri);color:#fff}
@@ -196,6 +197,10 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 .filterbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff6e0;border:1.5px solid #f0d58a;border-radius:12px;padding:9px 10px 9px 12px;margin:6px 0 2px;font-size:13.5px}
 .filterbar small{color:var(--sub)}
 .filterbar button{flex:none;background:var(--ink);color:#fff;border-radius:99px;padding:6px 11px;font-size:13px;font-weight:700}
+.colordot{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6),0 0 0 1px var(--line)}
+.swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:4px}
+.swatches button{aspect-ratio:1;border-radius:16px;color:#fff;font-size:22px;font-weight:800;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.swatches button.on{outline:3px solid var(--ink);outline-offset:2px}
 .sectitle{font-size:13px;color:var(--sub);font-weight:700;margin:18px 4px 4px}
 </style>
 </head>
@@ -220,7 +225,7 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.07b';
+const APP_VERSION = '2026.12.07c';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -252,7 +257,8 @@ function freshState(){
     ],
     depositors:[{id:'d1',name:'남편'},{id:'d2',name:'아내'},{id:'d3',name:'기타'}],
     living:{start:0, startDate:''},
-    smsMap:{},     // 결제 문자 속 카드 이름 → {method, owner} (한 번 고르면 기억)
+    smsMap:{},
+    colors:{},     // 사람별 색 {joint,a,b,c: '#hex'} (비어 있으면 기본 색)     // 결제 문자 속 카드 이름 → {method, owner} (한 번 고르면 기억)
     deleted:{},    // 지운 기록 id → 지운 시각 (두 폰 합칠 때 되살아나지 않게)
     delMonth:{},   // 지운 기록 id → 그 기록의 달 (달별 문서에 삭제 표시를 넣기 위해)
     setAt:{},      // 설정 묶음별 마지막 수정 시각
@@ -282,7 +288,7 @@ function saveLocal(){
   catch(e){ toast('이 브라우저에는 저장이 안 돼요. 새로고침하면 사라질 수 있어요.'); }
 }
 /* 무엇이 바뀌었는지 자동으로 표시: 바뀐 기록은 updatedAt, 사라진 기록은 deleted, 바뀐 설정 묶음은 setAt */
-const BLOCKS = ['names','cats','methods','depositors','living','smsMap'];
+const BLOCKS = ['names','cats','methods','depositors','living','smsMap','colors'];
 const ITEM_KEYS = ['entries','recurring'];
 let snap0 = null;
 const itemSig = x => { const {updatedAt, done, ...rest} = x; return JSON.stringify(rest); };
@@ -532,8 +538,9 @@ function renderSettings(){
     ${S.methods.filter(m=>!m.hidden).map(m=>`<div class="setrow"><span class="l">${esc(m.icon)} ${esc(m.name)}</span>${m.living?'<span class="tag liv">생활비 통장에서 빠짐</span>':'<small style="color:var(--sub)">개인</small>'}</div>`).join('')}
   </div>
   ${S.methods.some(m=>m.hidden)?`<div class="hint" style="margin:-6px 4px 12px">숨긴 결제수단 ${S.methods.filter(m=>m.hidden).length}개 (편집에서 다시 보이게 할 수 있어요)</div>`:''}
-  <div class="card"><h2>누가 썼는지 이름</h2>
-    ${['a','b','c'].map(k=>`<div class="setrow"><span class="l"><span class="tag ${k}">${esc(S.names[k])}</span></span><button class="minibtn" data-rename="${k}">이름 바꾸기</button></div>`).join('')}
+  <div class="card"><h2>누가 썼는지 <small>이름·색</small></h2>
+    ${OWNERS.map(k=>`<div class="setrow"><span class="l" style="display:flex;align-items:center;gap:10px"><button class="colordot" data-color="${k}" style="background:var(--${k})" aria-label="${esc(ownerName(k))} 색 바꾸기"></button><span class="tag ${k}">${esc(ownerName(k))}</span></span>
+      <span style="display:flex;gap:6px"><button class="minibtn" data-color="${k}">색</button>${k==='joint'?'':`<button class="minibtn" data-rename="${k}">이름</button>`}</span></div>`).join('')}
   </div>
 
   <div class="sectitle">🏦 모으기</div>
@@ -554,7 +561,34 @@ function renderSettings(){
   <div class="ver">버전 ${APP_VERSION} · 기록 ${S.entries.length}건</div>`;
 }
 
+/* 사람별 색 */
+const DEFAULT_COLORS = {joint:'#2f7d6d', a:'#4a74bd', b:'#cc5f84', c:'#d48a1f'};
+const PALETTE = ['#2f7d6d','#4a74bd','#cc5f84','#d48a1f','#7b5cc4','#d0573f','#2b8fb3','#5f8f2f','#a0527e','#8a6a4b','#e0742f','#5a6270'];
+const ownerColor = o => (S.colors && /^#[0-9a-f]{6}$/i.test(S.colors[o]||'')) ? S.colors[o] : DEFAULT_COLORS[o];
+function softOf(hex){ const n = parseInt(hex.slice(1),16), mix = c => Math.round(c + (255-c)*0.88);
+  return `rgb(${mix(n>>16&255)},${mix(n>>8&255)},${mix(n&255)})`; }
+function applyColors(){
+  const st = document.documentElement.style;
+  for(const o of OWNERS){ const c = ownerColor(o); st.setProperty('--'+o, c); st.setProperty('--'+o+'-soft', softOf(c)); }
+}
+function openColor(o){
+  const cur = ownerColor(o);
+  const others = OWNERS.filter(x=>x!==o).map(x=>[x, ownerColor(x)]);
+  openModal(`
+    <div class="sheethead"><h3><span class="tag ${o}">${esc(ownerName(o))}</span> 색 고르기</h3><button class="xbtn" id="cX" aria-label="닫기">✕</button></div>
+    <div class="swatches">${PALETTE.map(c=>{ const used = others.find(([,oc])=>oc===c);
+      return `<button data-pick="${c}" class="${c===cur?'on':''}" style="background:${c}" aria-label="${c}${used?' ('+esc(ownerName(used[0]))+' 색)':''}">${c===cur?'✓':''}${used&&c!==cur?`<small style="font-size:11px;font-weight:700">${esc(ownerName(used[0]))}</small>`:''}</button>`; }).join('')}</div>
+    <div class="hint" style="margin-top:12px">다른 사람이 쓰는 색에는 이름이 적혀 있어요. 같은 색도 고를 수 있지만 구분이 어려워져요.</div>
+    <div class="btns"><button class="btn" id="cReset">기본 색으로</button></div>
+  `, s=>{
+    s.querySelector('#cX').onclick = ()=>closeModal();
+    s.querySelector('#cReset').onclick = ()=>{ delete S.colors[o]; save(); closeModal(); render(); toast('기본 색으로 바꿨어요'); };
+    s.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{ S.colors[o] = b.dataset.pick; save(); closeModal(); render(); toast(`${ownerName(o)} 색을 바꿨어요`); });
+  });
+}
+
 function render(){
+  applyColors();
   $('#monthLabel').innerHTML = esc(monthLabel(curM)) + (curM!==thisMonth() ? ' <small class="backnow">이번 달 ↩</small>' : '');
   $('#monthNav').classList.toggle('hidden', tab==='settings');
   $('#fab').classList.toggle('hidden', tab==='settings');
@@ -1390,6 +1424,7 @@ $('#monthLabel').onclick = ()=>{ if(curM!==thisMonth()){ curM = thisMonth(); ren
 $('#smsFab').onclick = ()=>openSmsPaste();
 $('#fab').onclick = ()=> tab==='save' ? openSaveChooser() : openEntry(null,'expense');
 $('#view').addEventListener('click', e=>{
+  const cb = e.target.closest('[data-color]'); if(cb){ openColor(cb.dataset.color); return; }
   if(e.target.closest('[data-clearfilt]')){ fCat=''; fOwner=''; render(); return; }
   const t = e.target.closest('[data-edit],[data-fown],[data-fcat],[data-rec],[data-list],[data-rename],[data-act],[data-new]');
   if(!t) return;
