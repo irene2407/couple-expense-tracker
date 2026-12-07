@@ -17,8 +17,10 @@
 :root{
   --bg:#f5f3ee;--card:#fff;--ink:#1f2b28;--sub:#5c6764;--faint:#8a938f;--line:#e5e1d7;
   --pri:#2f7d6d;--pri-soft:#e2f0eb;--exp:#c9503a;--dep:#2b68ad;--inv:#6a52b3;
-  --joint:#2f7d6d;--a:#4a74bd;--b:#cc5f84;--c:#d48a1f;
-  --joint-soft:#e6f2ee;--a-soft:#e8eef8;--b-soft:#f8e8ee;--c-soft:#fbf0de;
+  --joint:#a7f3d0;--a:#bfdbfe;--b:#fbcfe8;--c:#fde68a;
+  --joint-ink:#065f46;--a-ink:#1e3a8a;--b-ink:#9d174d;--c-ink:#78350f;
+  --joint-line:#6fd3a8;--a-line:#8fbcf5;--b-line:#f2a6cb;--c-line:#f2cf55;
+  --joint-soft:#d9fae9;--a-soft:#e3eefe;--b-soft:#fde6f3;--c-soft:#fef4c9;
   --r:16px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -56,6 +58,8 @@ main{padding:4px 14px calc(env(safe-area-inset-bottom) + 210px);max-width:560px;
 .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:99px;color:#fff;margin-right:4px;vertical-align:1px}
 .tag.joint{background:var(--joint)}.tag.a{background:var(--a)}.tag.b{background:var(--b)}.tag.c{background:var(--c)}
 .row .mid span.tag{color:#fff}
+.tag.joint,.row .mid span.tag.joint{color:var(--joint-ink)}.tag.a,.row .mid span.tag.a{color:var(--a-ink)}
+.tag.b,.row .mid span.tag.b{color:var(--b-ink)}.tag.c,.row .mid span.tag.c{color:var(--c-ink)}
 .tag.auto,.row .mid span.tag.auto{background:#e9e5da;color:var(--sub)}
 .tag.liv{background:#dcebf7;color:var(--dep)}
 .bar{height:10px;border-radius:99px;background:var(--bg);overflow:hidden;display:flex}
@@ -140,10 +144,10 @@ html,body{overflow-x:hidden}
 .methods button small{display:block;font-size:11px;color:var(--dep);font-weight:700}
 .owners{display:flex;gap:6px}
 .owners button{flex:1;padding:10px 2px;border-radius:12px;background:var(--bg);font-weight:700;color:var(--sub);border:2px solid transparent}
-.owners button.on.joint{border-color:var(--joint);color:var(--joint);background:var(--joint-soft)}
-.owners button.on.a{border-color:var(--a);color:var(--a);background:var(--a-soft)}
-.owners button.on.b{border-color:var(--b);color:var(--b);background:var(--b-soft)}
-.owners button.on.c{border-color:var(--c);color:var(--c);background:var(--c-soft)}
+.owners button.on.joint{border-color:var(--joint-line);color:var(--joint-ink);background:var(--joint-soft)}
+.owners button.on.a{border-color:var(--a-line);color:var(--a-ink);background:var(--a-soft)}
+.owners button.on.b{border-color:var(--b-line);color:var(--b-ink);background:var(--b-soft)}
+.owners button.on.c{border-color:var(--c-line);color:var(--c-ink);background:var(--c-soft)}
 .btns{display:flex;gap:8px;margin-top:20px}
 .btn{flex:1;padding:14px;border-radius:14px;font-weight:700;font-size:16px;background:var(--bg)}
 .btn.pri{background:var(--pri);color:#fff}
@@ -197,9 +201,9 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 .filterbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff6e0;border:1.5px solid #f0d58a;border-radius:12px;padding:9px 10px 9px 12px;margin:6px 0 2px;font-size:13.5px}
 .filterbar small{color:var(--sub)}
 .filterbar button{flex:none;background:var(--ink);color:#fff;border-radius:99px;padding:6px 11px;font-size:13px;font-weight:700}
-.colordot{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6),0 0 0 1px var(--line)}
+.colordot{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 .swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:4px}
-.swatches button{aspect-ratio:1;border-radius:16px;color:#fff;font-size:22px;font-weight:800;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.swatches button{aspect-ratio:1;border-radius:16px;font-size:22px;font-weight:800;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .swatches button.on{outline:3px solid var(--ink);outline-offset:2px}
 .sectitle{font-size:13px;color:var(--sub);font-weight:700;margin:18px 4px 4px}
 </style>
@@ -225,7 +229,7 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.07c';
+const APP_VERSION = '2026.12.07d';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -562,22 +566,37 @@ function renderSettings(){
 }
 
 /* 사람별 색 */
-const DEFAULT_COLORS = {joint:'#2f7d6d', a:'#4a74bd', b:'#cc5f84', c:'#d48a1f'};
-const PALETTE = ['#2f7d6d','#4a74bd','#cc5f84','#d48a1f','#7b5cc4','#d0573f','#2b8fb3','#5f8f2f','#a0527e','#8a6a4b','#e0742f','#5a6270'];
-const ownerColor = o => (S.colors && /^#[0-9a-f]{6}$/i.test(S.colors[o]||'')) ? S.colors[o] : DEFAULT_COLORS[o];
-function softOf(hex){ const n = parseInt(hex.slice(1),16), mix = c => Math.round(c + (255-c)*0.88);
-  return `rgb(${mix(n>>16&255)},${mix(n>>8&255)},${mix(n&255)})`; }
+// 파스텔 (2026.12.07d) — 바탕이 연해서 글씨는 같은 계열 진한 색(ink)
+const PALETTE = [
+  ['#a7f3d0','#065f46'],['#bfdbfe','#1e3a8a'],['#fbcfe8','#9d174d'],['#fde68a','#78350f'],
+  ['#ddd6fe','#4c1d95'],['#fecaca','#991b1b'],['#a5f3fc','#155e75'],['#d9f99d','#3f6212'],
+  ['#fed7aa','#9a3412'],['#99f6e4','#115e59'],['#c7d2fe','#3730a3'],['#fecdd3','#9f1239']
+];
+const DEFAULT_COLORS = {joint:'#a7f3d0', a:'#bfdbfe', b:'#fbcfe8', c:'#fde68a'};
+const ownerColor = o => (S.colors && /^#[0-9a-f]{6}$/i.test(S.colors[o]||'')) ? S.colors[o].toLowerCase() : DEFAULT_COLORS[o];
+const rgbOf = h => { const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8&255, n&255]; };
+const mixHex = (h, to, t) => { const a = rgbOf(h), b = rgbOf(to); return '#' + a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
+const lumOf = h => { const [r,g,b] = rgbOf(h); return (0.299*r + 0.587*g + 0.114*b) / 255; };
+function shadesOf(c){
+  const known = PALETTE.find(p=>p[0]===c), light = lumOf(c) > 0.62;
+  return {
+    ink:  known ? known[1] : light ? mixHex(c,'#000000',0.62) : '#ffffff',   // 예전 진한 색을 골라 둔 경우도 읽히게
+    line: light ? mixHex(c,'#000000',0.14) : c,
+    soft: mixHex(c,'#ffffff', light ? 0.45 : 0.86)
+  };
+}
 function applyColors(){
   const st = document.documentElement.style;
-  for(const o of OWNERS){ const c = ownerColor(o); st.setProperty('--'+o, c); st.setProperty('--'+o+'-soft', softOf(c)); }
+  for(const o of OWNERS){ const c = ownerColor(o), sh = shadesOf(c);
+    st.setProperty('--'+o, c); st.setProperty('--'+o+'-ink', sh.ink); st.setProperty('--'+o+'-line', sh.line); st.setProperty('--'+o+'-soft', sh.soft); }
 }
 function openColor(o){
   const cur = ownerColor(o);
   const others = OWNERS.filter(x=>x!==o).map(x=>[x, ownerColor(x)]);
   openModal(`
     <div class="sheethead"><h3><span class="tag ${o}">${esc(ownerName(o))}</span> 색 고르기</h3><button class="xbtn" id="cX" aria-label="닫기">✕</button></div>
-    <div class="swatches">${PALETTE.map(c=>{ const used = others.find(([,oc])=>oc===c);
-      return `<button data-pick="${c}" class="${c===cur?'on':''}" style="background:${c}" aria-label="${c}${used?' ('+esc(ownerName(used[0]))+' 색)':''}">${c===cur?'✓':''}${used&&c!==cur?`<small style="font-size:11px;font-weight:700">${esc(ownerName(used[0]))}</small>`:''}</button>`; }).join('')}</div>
+    <div class="swatches">${PALETTE.map(([c,ink])=>{ const used = others.find(([,oc])=>oc===c);
+      return `<button data-pick="${c}" class="${c===cur?'on':''}" style="background:${c};color:${ink}" aria-label="${c}${used?' ('+esc(ownerName(used[0]))+' 색)':''}">${c===cur?'✓':''}${used&&c!==cur?`<small style="font-size:11px;font-weight:700">${esc(ownerName(used[0]))}</small>`:''}</button>`; }).join('')}</div>
     <div class="hint" style="margin-top:12px">다른 사람이 쓰는 색에는 이름이 적혀 있어요. 같은 색도 고를 수 있지만 구분이 어려워져요.</div>
     <div class="btns"><button class="btn" id="cReset">기본 색으로</button></div>
   `, s=>{
