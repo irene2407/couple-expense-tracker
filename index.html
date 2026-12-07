@@ -205,6 +205,26 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 .swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:4px}
 .swatches button{aspect-ratio:1;border-radius:16px;font-size:22px;font-weight:800;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .swatches button.on{outline:3px solid var(--ink);outline-offset:2px}
+.card{padding:14px 16px;margin-bottom:10px}
+.catrow{padding:5px 0}
+.big{font-size:26px}
+label.f{margin:12px 0 6px}
+/* 기록 창: 결제수단 칩, 카테고리 5칸, 날짜 빠른 선택, 저장 버튼 고정 */
+.methods{display:flex!important;flex-wrap:wrap;gap:6px}
+.methods button{width:auto;padding:8px 11px;border-radius:99px;font-size:13.5px;gap:4px;align-items:center}
+.methods button small{display:inline;margin-left:4px;font-size:11px}
+.catgrid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px}
+.catgrid button{padding:6px 1px 5px;font-size:11.5px;border-radius:10px;line-height:1.2;overflow-wrap:anywhere}
+.catgrid button .e{font-size:18px}
+.owners button{padding:8px 2px}
+.memoinp{margin-top:10px}
+.daterow{display:flex;gap:6px;align-items:center;margin-top:10px}
+.daterow .chip{flex:none;padding:9px 13px}
+.daterow input[type=date].inp{flex:1;min-height:40px;padding:8px 10px}
+.btns.sticky{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:16px -18px calc(-18px - env(safe-area-inset-bottom));padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:2}
+.statsbar{width:100%;display:flex;justify-content:flex-start;text-align:left;align-items:center;background:var(--card);border-radius:var(--r);padding:13px 16px;margin-bottom:10px;font-weight:700;font-size:14.5px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.statsbar span{color:var(--pri);font-size:13.5px}
+.morebtn{width:100%;padding:8px;margin-top:4px;border-radius:10px;background:var(--bg);color:var(--sub);font-weight:700;font-size:13.5px}
 .sectitle{font-size:13px;color:var(--sub);font-weight:700;margin:18px 4px 4px}
 </style>
 </head>
@@ -229,7 +249,7 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.07d';
+const APP_VERSION = '2026.12.07e';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -409,10 +429,11 @@ function entryRow(e, withDate){
     <div class="amt ${T.cls}">${T.sign}${won(e.amount)}원</div>
   </div>`;
 }
-function catRows(list, type, total, cls='', clickable){
+function catRows(list, type, total, cls='', clickable, limit){
   const m = {};
   for(const e of list) m[e.cat]=(m[e.cat]||0)+e.amount;
-  const rows = Object.entries(m).sort((a,b)=>b[1]-a[1]);
+  let rows = Object.entries(m).sort((a,b)=>b[1]-a[1]);
+  if(limit && rows.length > limit) rows = rows.filter((r,i)=> i<limit || r[0]===fCat);
   return rows.map(([cat,v])=>{
     const p = total ? v/total*100 : 0;
     const state = clickable && fCat ? (fCat===cat?'sel':'faded') : '';
@@ -429,6 +450,7 @@ function ownerBar(byOwner, total){
 const chipBtn = (attr, v, cur, l) => `<button class="chip ${cur===v?'on':''}" data-${attr}="${esc(v)}">${esc(l)}</button>`;
 
 /* ---------- 지출 탭 ---------- */
+let catAll = false, statsOpen = false;
 function renderHome(){
   const exp = inMonth(curM,'expense');
   const total = sum(exp);
@@ -445,6 +467,7 @@ function renderHome(){
   const max = Math.max(1, ...mt.map(x=>x.v));
   const pending = curM===thisMonth() ? S.recurring.filter(r=>r.active && r.type==='expense' && !(r.done||[]).includes(curM)) : [];
   const groups = {}; for(const e of shown)(groups[e.date]=groups[e.date]||[]).push(e);
+  const catCount = new Set(ownList.map(e=>e.cat)).size;
   return `
   <div class="card">
     <h2>${Number(curM.slice(5))}월 총 사용금액 <small>${exp.length}건</small></h2>
@@ -458,10 +481,12 @@ function renderHome(){
   <div class="card">
     <h2>카테고리별 사용금액 ${fCat?`<button class="linkbtn" data-fcat="${esc(fCat)}">전체 보기</button>`:'<small>누르면 내역만 모아 봐요</small>'}</h2>
     <div class="chips" style="margin-bottom:8px">${chipBtn('fown','',fOwner,'모두')}${OWNERS.map(o=>chipBtn('fown',o,fOwner,ownerName(o))).join('')}</div>
-    ${catRows(ownList,'expense',ownTotal,'',true) || '<div class="empty">지출 기록이 없어요.</div>'}
+    ${catRows(ownList,'expense',ownTotal,'',true, catAll?0:5) || '<div class="empty">지출 기록이 없어요.</div>'}
+    ${catCount>5 ? `<button class="morebtn" data-catall="1">${catAll?'접기 ▴':`나머지 ${catCount-5}개 더 보기 ▾`}</button>`:''}
     ${fOwner && ownTotal ? `<div class="hint" style="text-align:right">${esc(ownerName(fOwner))} 합계 ${won(ownTotal)}원</div>`:''}
   </div>
-  <div class="card"><h2>누가 썼나요</h2>${ownerBar(byOwner,total)}</div>
+  <button class="statsbar" data-stats="1"><span class="t">📊 누가 · 결제수단 · 6개월${pending.length?' · 고정지출':''} <span>${statsOpen?'접기 ▴':'더 보기 ▾'}</span></span></button>
+  ${statsOpen ? `<div class="card"><h2>누가 썼나요</h2>${ownerBar(byOwner,total)}</div>
   <div class="card"><h2>결제수단별</h2>
     ${S.methods.filter(m=>byMethod[m.id]).map(m=>`<div class="setrow"><span class="l">${esc(m.icon)} ${esc(m.name)} ${m.living?'<span class="tag liv">생활비</span>':''}${m.hidden?' <small style="color:var(--faint)">(숨김)</small>':''}</span><b>${won(byMethod[m.id])}원</b></div>`).join('')}
     ${(()=>{ const lost = Object.keys(byMethod).filter(id=>!method(id)).reduce((a,id)=>a+byMethod[id],0); return lost ? `<div class="setrow"><span class="l">❔ 결제수단 없음</span><b>${won(lost)}원</b></div>` : ''; })()}
@@ -473,7 +498,7 @@ function renderHome(){
   ${pending.length?`<div class="card"><h2>이번 달 남은 고정지출</h2>${pending.sort((a,b)=>a.day-b.day).map(r=>`
     <div class="row"><div class="ico">${catIcon('expense',r.cat)}</div>
     <div class="mid"><b>${esc(r.name)}</b><span><span class="tag ${r.owner}">${esc(ownerName(r.owner))}</span>매달 ${r.day}일</span></div>
-    <div class="amt">${won(r.amount)}원</div></div>`).join('')}</div>`:''}
+    <div class="amt">${won(r.amount)}원</div></div>`).join('')}</div>`:''}` : ''}
   <div class="sectitle">지출 내역${fOwner?' · '+esc(ownerName(fOwner)):''}${fCat?' · '+esc(fCat):''} (${shown.length}건 · ${won(sum(shown))}원)</div>
   ${fCat||fOwner ? `<div class="filterbar"><span>🔍 <b>${esc([fCat, fOwner?ownerName(fOwner):''].filter(Boolean).join(' · '))}</b>만 보는 중이에요${exp.length>shown.length?` <small>(전체 ${exp.length}건 중 ${shown.length}건)</small>`:''}</span><button data-clearfilt="1">✕ 전체 보기</button></div>` : ''}
   ${Object.keys(groups).length ? Object.entries(groups).map(([d,es])=>`
@@ -663,6 +688,14 @@ function bindAmount(s){
   return () => Number(inp.value.replace(/[^0-9]/g,''))||0;
 }
 
+/* 최근 120일 동안 많이 쓴 순서 (같으면 설정에 정한 순서) */
+function usageRank(type, key){
+  const since = ymd(new Date(Date.now() - 120*864e5)), cnt = {};
+  for(const e of S.entries) if(e.type===type && e.date>=since) cnt[e[key]] = (cnt[e[key]]||0) + 1;
+  return cnt;
+}
+const byUsage = (list, cnt, keyOf) => list.map((x,i)=>[x,i]).sort((a,b)=>(cnt[keyOf(b[0])]||0)-(cnt[keyOf(a[0])]||0) || a[1]-b[1]).map(x=>x[0]);
+
 /* ---------- 입력 화면 공통 부품 ---------- */
 // kind: 'expense' (지출 전용) / 'save' (생활비 입금·투자)
 function partsHTML(kind){
@@ -696,7 +729,7 @@ function paintParts(s, st){
   // 결제수단
   s.querySelector('#wMethod').classList.toggle('hidden', st.type!=='expense');
   if(st.type==='expense'){
-    const ms = S.methods.filter(m=>!m.hidden || m.id===keep.method).map(m=>({...m, tail: m.hidden?' (숨김)':''}));
+    const ms = byUsage(S.methods.filter(m=>!m.hidden || m.id===keep.method), usageRank('expense','method'), m=>m.id).map(m=>({...m, tail: m.hidden?' (숨김)':''}));
     if(keep.type==='expense' && keep.method && !method(keep.method)) ms.push({id:keep.method, name:'예전 결제수단', icon:'❔', living:false, tail:' (뺀 것)'});
     if(!ms.some(m=>m.id===st.method)) st.method = ms[0]?.id||'';
     s.querySelector('#fMethod').innerHTML = ms.map(m=>`<button type="button" data-meth="${esc(m.id)}" class="${m.id===st.method?'on':''}"><span>${esc(m.icon)}</span><span>${esc(m.name)}${esc(m.tail)}${m.living?'<small>생활비</small>':''}</span></button>`).join('');
@@ -704,7 +737,7 @@ function paintParts(s, st){
   // 카테고리
   s.querySelector('#wCat').classList.toggle('hidden', st.type==='deposit');
   if(st.type!=='deposit'){
-    const cats = [...S.cats[st.type]];
+    const cats = byUsage([...S.cats[st.type]], usageRank(st.type,'cat'), c=>c[0]);
     if(keep.type===st.type && keep.cat && !cats.some(c=>c[0]===keep.cat)) cats.push([keep.cat,'📦']);
     if(!cats.some(c=>c[0]===st.cat)) st.cat = cats[0]?.[0] || '';
     s.querySelector('#lCat').textContent = st.type==='expense' ? '카테고리' : '투자 종류';
@@ -758,14 +791,18 @@ function openEntry(id, type){
     <h3>${title}</h3>
     ${e?'':partsHTML(kind)}
     ${amountField(st.amount)}
+    <input id="fMemo" class="inp memoinp" maxlength="40" placeholder="${kind==='expense'?'어디에 썼나요? (예: 이마트, 예빈 기저귀)':'메모 (예: 12월 생활비, 삼성전자)'}" value="${esc(st.memo)}">
+    <div class="daterow"><button type="button" class="chip" data-day="0">오늘</button><button type="button" class="chip" data-day="1">어제</button><input type="date" id="fDate" class="inp" value="${st.date}"></div>
     ${fieldsHTML()}
-    <label class="f">날짜</label><input type="date" id="fDate" class="inp" value="${st.date}">
-    <label class="f">메모 (선택)</label><input id="fMemo" class="inp" maxlength="40" placeholder="${kind==='expense'?'예: 이마트, 예빈 기저귀':'예: 11월 생활비, 삼성전자'}" value="${esc(st.memo)}">
     ${e&&e.recId?'<div class="hint">🔁 매달 자동으로 들어온 기록이에요. 여기서 고쳐도 다음 달 금액은 그대로예요.</div>':''}
-    <div class="btns">${e?'<button class="btn del" id="fDel">삭제</button>':''}<button class="btn" id="fCancel">취소</button><button class="btn pri" id="fSave" style="${kind==='save'?'background:var(--dep)':''}">저장</button></div>
+    <div class="btns sticky">${e?'<button class="btn del" id="fDel">삭제</button>':''}<button class="btn" id="fCancel">취소</button><button class="btn pri" id="fSave" style="${kind==='save'?'background:var(--dep)':''}">저장</button></div>
   `, s=>{
     const getAmt = bindAmount(s);
-    bindParts(s, st);
+    const dateInp = s.querySelector('#fDate');
+    const dayStr = n => ymd(new Date(Date.now() - n*864e5));
+    const paintDay = () => s.querySelectorAll('[data-day]').forEach(b=>b.classList.toggle('on', dateInp.value===dayStr(+b.dataset.day)));
+    dateInp.addEventListener('change', paintDay); paintDay();
+    bindParts(s, st, t=>{ if(t.dataset.day!==undefined){ dateInp.value = dayStr(+t.dataset.day); paintDay(); } });
     if(!e) setTimeout(()=>s.querySelector('#fAmt').focus(), 250);
     s.querySelector('#fCancel').onclick = ()=>closeModal();
     if(e) s.querySelector('#fDel').onclick = ()=>swapModal(()=>confirmBox('이 기록을 지울까요?','삭제',()=>{ S.entries=S.entries.filter(x=>x.id!==id); save(); render(); toast('지웠어요'); }));
@@ -816,7 +853,7 @@ function openRec(id, kind){
     ${fieldsHTML()}
     ${r?`<div class="setrow" style="margin-top:12px"><span class="l">자동 입력 켜기<small>끄면 다음 달부터 안 들어가요</small></span><button class="switch ${st.active?'on':''}" id="rAct" aria-label="켜기/끄기"></button></div>`
        :`<div class="hint" style="margin-top:12px">📌 이번 달 날짜가 이미 지났으면 저장하자마자 이번 달 기록도 하나 들어가요.</div>`}
-    <div class="btns">${r?'<button class="btn del" id="rDel">삭제</button>':''}<button class="btn" id="rCancel">취소</button><button class="btn pri" id="rSave">저장</button></div>
+    <div class="btns sticky">${r?'<button class="btn del" id="rDel">삭제</button>':''}<button class="btn" id="rCancel">취소</button><button class="btn pri" id="rSave">저장</button></div>
   `, s=>{
     const getAmt = bindAmount(s);
     bindParts(s, st, t=>{ if(t.id==='rAct'){ st.active=!st.active; t.classList.toggle('on', st.active); } });
@@ -1444,6 +1481,8 @@ $('#smsFab').onclick = ()=>openSmsPaste();
 $('#fab').onclick = ()=> tab==='save' ? openSaveChooser() : openEntry(null,'expense');
 $('#view').addEventListener('click', e=>{
   const cb = e.target.closest('[data-color]'); if(cb){ openColor(cb.dataset.color); return; }
+  if(e.target.closest('[data-catall]')){ catAll = !catAll; render(); return; }
+  if(e.target.closest('[data-stats]')){ statsOpen = !statsOpen; render(); return; }
   if(e.target.closest('[data-clearfilt]')){ fCat=''; fOwner=''; render(); return; }
   const t = e.target.closest('[data-edit],[data-fown],[data-fcat],[data-rec],[data-list],[data-rename],[data-act],[data-new]');
   if(!t) return;
