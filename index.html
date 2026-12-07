@@ -60,7 +60,7 @@ main{padding:4px 14px calc(env(safe-area-inset-bottom) + 96px);max-width:560px;m
 .bar{height:10px;border-radius:99px;background:var(--bg);overflow:hidden;display:flex}
 .bar i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}
-.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:var(--c)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:var(--lc)}
 .catrow{display:grid;grid-template-columns:26px 1fr auto;gap:4px 8px;align-items:center;padding:7px 0}
 .catrow .nm{font-weight:600;font-size:14px}
 .catrow .v{font-weight:700;font-size:14px;text-align:right}
@@ -92,6 +92,20 @@ nav.tabs button.on{color:var(--pri)}
 nav.tabs button.on .e{filter:none;opacity:1}
 #fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 72px);z-index:7;width:58px;height:58px;border-radius:50%;background:var(--pri);color:#fff;font-size:30px;box-shadow:0 6px 16px rgba(47,125,109,.35)}
 #fab:active{transform:scale(.95)}
+#smsFab{position:fixed;right:22px;bottom:calc(env(safe-area-inset-bottom) + 140px);z-index:7;width:50px;height:50px;border-radius:50%;background:#fff;color:var(--pri);font-size:19px;box-shadow:0 4px 12px rgba(0,0,0,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#smsFab small{font-size:10px;font-weight:700;margin-top:2px}
+.smstxt{min-height:96px;font-size:16px!important;font-family:inherit!important}
+.smsitem{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
+.smsitem.off{opacity:.5}
+.smsitem .top{display:flex;align-items:center;gap:10px}
+.smsitem .top input[type=checkbox]{width:22px;height:22px;accent-color:var(--pri);flex:none}
+.smsitem .top .mid{flex:1;min-width:0}
+.smsitem .top .mid b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smsitem .top .mid span{font-size:12.5px;color:var(--sub)}
+.smsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.smsgrid select,.smsgrid input{width:100%;min-width:0;padding:9px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px}
+.smsnote{font-size:12.5px;margin-top:6px;color:var(--sub)}
+.smsnote.warn{color:#b26a00}.smsnote.bad{color:var(--exp)}
 .dim{position:fixed;inset:0;background:rgba(20,30,28,.42);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;max-height:92vh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px 18px calc(env(safe-area-inset-bottom) + 18px);animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
@@ -193,6 +207,7 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 </header>
 <main id="view"></main>
 <button id="fab" aria-label="기록 추가">+</button>
+<button id="smsFab" aria-label="결제 문자로 기록">📋<small>문자</small></button>
 <nav class="tabs">
   <button data-tab="home" class="on"><span class="e">💸</span>지출</button>
   <button data-tab="save"><span class="e">🏦</span>모으기</button>
@@ -202,7 +217,7 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.11.21';
+const APP_VERSION = '2026.12.07';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -234,6 +249,7 @@ function freshState(){
     ],
     depositors:[{id:'d1',name:'남편'},{id:'d2',name:'아내'},{id:'d3',name:'기타'}],
     living:{start:0, startDate:''},
+    smsMap:{},     // 결제 문자 속 카드 이름 → {method, owner} (한 번 고르면 기억)
     deleted:{},    // 지운 기록 id → 지운 시각 (두 폰 합칠 때 되살아나지 않게)
     delMonth:{},   // 지운 기록 id → 그 기록의 달 (달별 문서에 삭제 표시를 넣기 위해)
     setAt:{},      // 설정 묶음별 마지막 수정 시각
@@ -263,7 +279,7 @@ function saveLocal(){
   catch(e){ toast('이 브라우저에는 저장이 안 돼요. 새로고침하면 사라질 수 있어요.'); }
 }
 /* 무엇이 바뀌었는지 자동으로 표시: 바뀐 기록은 updatedAt, 사라진 기록은 deleted, 바뀐 설정 묶음은 setAt */
-const BLOCKS = ['names','cats','methods','depositors','living'];
+const BLOCKS = ['names','cats','methods','depositors','living','smsMap'];
 const ITEM_KEYS = ['entries','recurring'];
 let snap0 = null;
 const itemSig = x => { const {updatedAt, done, ...rest} = x; return JSON.stringify(rest); };
@@ -395,7 +411,7 @@ function catRows(list, type, total, cls='', clickable){
 function ownerBar(byOwner, total){
   const t = total || 1;
   return `<div class="bar" style="height:14px">${OWNERS.map(o=>`<i style="width:${(byOwner[o]||0)/t*100}%;background:var(--${o})"></i>`).join('')}</div>
-    <div class="legend">${OWNERS.map(o=>`<span style="--c:var(--${o})">${esc(ownerName(o))} <b>${won(byOwner[o]||0)}</b></span>`).join('')}</div>`;
+    <div class="legend">${OWNERS.map(o=>`<span style="--lc:var(--${o})">${esc(ownerName(o))} <b>${won(byOwner[o]||0)}</b></span>`).join('')}</div>`;
 }
 const chipBtn = (attr, v, cur, l) => `<button class="chip ${cur===v?'on':''}" data-${attr}="${esc(v)}">${esc(l)}</button>`;
 
@@ -538,6 +554,7 @@ function render(){
   $('#monthLabel').innerHTML = esc(monthLabel(curM)) + (curM!==thisMonth() ? ' <small class="backnow">이번 달 ↩</small>' : '');
   $('#monthNav').classList.toggle('hidden', tab==='settings');
   $('#fab').classList.toggle('hidden', tab==='settings');
+  $('#smsFab').classList.toggle('hidden', tab!=='home');
   $('#fab').style.background = tab==='save' ? 'var(--dep)' : '';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
   $('#view').innerHTML = ({home:renderHome, save:renderSave, settings:renderSettings})[tab]();
@@ -1166,6 +1183,198 @@ function openEnterCode(){
   });
 }
 
+
+/* ═════════ 📋 결제 문자로 기록 ═════════
+   예) 롯데:  보영약국 / 5,580원 승인 / 김*름 로카365카드(2*1*) / 일시불, 12/07 09:29 / 누적금액 4,222,083원
+       토스:  [토스뱅크] 체크카드 국내 결제 / 임*주님의 알뜰살뜰 카드 / 15,100원 결제 | 씨유(CU)역곡은하점 / 잔액 1,493,596원
+   · 금액·날짜·사용처·카드 이름을 읽고, 카드 → 결제수단은 smsMap(사용자가 고른 것) > 기본 단어 순으로 정해요.
+   · 카테고리·누가는 같은 사용처의 예전 기록 > 가게 이름 단어 순으로 미리 골라요. */
+const SMS_CARD_DEFAULT = [['로카','lotte'],['롯데','lotte'],['알뜰살뜰','check']];
+const SMS_SKIP_LINE = /(누적|잔액|한도|사용\s*가능|포인트|적립|남은|최종)/;
+// 누적·잔액 같은 금액은 문장에서 떼어내고 읽어요 (한 줄짜리 문자도 있어서 줄째 버리지 않게)
+const smsStripTotals = t => t.replace(/(누적|잔액|한도|사용\s*가능\s*(금액|한도)?|포인트|적립|남은\s*금액|최종)[^\d\n]{0,8}[\d,]+\s*원?/g,' ');
+const SMS_CO = '(삼성|신한|현대|국민|KB|우리|하나|농협|NH|비씨|BC|롯데|씨티|카카오|토스|IBK|기업|케이)';
+const SMS_CO_TOKEN = new RegExp(SMS_CO + '(카드|체크|뱅크|은행)?\\s?(\\(?\\d{3,4}\\)?)?(?=\\s|승인|취소|$)', 'g');
+const SMS_CAT_WORDS = [
+  [/약국|병원|의원|치과|한의원|안과|소아과|이비인후과/, '의료'],
+  [/배달의민족|배민|요기요|쿠팡이츠/, '식비(배달)'],
+  [/스타벅스|투썸|이디야|메가|빽다방|컴포즈|커피|카페|베이커리|파리바게|뚜레쥬르|배스킨|던킨/, '카페·간식'],
+  [/이마트|홈플러스|롯데마트|코스트코|트레이더스|마트|컬리|쿠팡|하나로|농협|식자재/, '장보기'],
+  [/씨유|CU|GS25|지에스|세븐일레븐|이마트24|편의점/, '카페·간식'],
+  [/다이소|올리브영|생활용품/, '생활용품'],
+  [/주유|택시|카카오T|버스|지하철|코레일|SRT|티머니|고속도로|하이패스|주차/, '교통'],
+  [/SKT|KT|LG유플러스|유플러스|알뜰폰/, '통신'],
+  [/넷플릭스|유튜브|멜론|디즈니|티빙|웨이브|쿠팡와우|애플|구글/, '구독'],
+  [/식당|김밥|분식|치킨|피자|버거|맥도날드|롯데리아|국밥|고기|횟집|반점|중국집/, '식비'],
+  [/키즈|베이비|유아|아기|기저귀|분유/, '육아']
+];
+function smsSplit(text){
+  const out = []; let cur = [];
+  const flush = () => { if(cur.join('').trim()) out.push(cur.join('\n')); cur = []; };
+  for(const raw of String(text).replace(/\r/g,'').split('\n')){
+    const line = raw.trim();
+    if(!line){ flush(); continue; }
+    if(/^\[/.test(line) && cur.some(l=>/[\d,]+\s*원/.test(l))) flush();   // [Web발신] [토스뱅크] 같은 머리줄 = 새 문자
+    cur.push(line);
+    if(/^(누적|잔액|사용\s*가능|한도)/.test(line)) flush();               // 보통 문자의 마지막 줄
+  }
+  flush();
+  return out;
+}
+function smsDate(msg){
+  const now = new Date();
+  let m, y, mo, d;
+  if((m = msg.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})/))) [y,mo,d] = [+m[1],+m[2],+m[3]];
+  else if((m = msg.match(/(?:^|[^\d*])(\d{1,2})[./-](\d{1,2})(?:\s*\([^)]{1,3}\))?\s+\d{1,2}:\d{2}/))) [mo,d] = [+m[1],+m[2]];
+  else if((m = msg.match(/(\d{1,2})월\s*(\d{1,2})일/))) [mo,d] = [+m[1],+m[2]];
+  else if((m = msg.match(/(?:^|\s)(\d{1,2})\/(\d{1,2})(?:\s|$)/))) [mo,d] = [+m[1],+m[2]];
+  if(!mo || mo>12 || !d || d>31) return {date: today(), guessed: true};
+  if(!y){ y = now.getFullYear(); if(new Date(y, mo-1, d) - now > 2*864e5) y--; }   // 1월에 12월 문자를 붙여넣은 경우
+  return {date: `${y}-${pad(mo)}-${pad(d)}`, guessed: false};
+}
+function smsCardKey(msg){
+  let bank = '';
+  for(const m of msg.matchAll(/\[([^\]]+)\]/g)) if(!/web\s*발신/i.test(m[1])){ bank = m[1].trim(); break; }
+  let card = (msg.match(/님의\s*(.+?)\s*카드/)||[])[1] || '';
+  if(!card) for(const m of msg.matchAll(/([가-힣A-Za-z0-9]+)카드/g)) if(!/^(체크|신용|국내|해외)$/.test(m[1])){ card = m[1]; break; }
+  if(!bank && !card){ const m = msg.match(new RegExp(SMS_CO)); if(m) card = m[1]; }   // 삼성1234승인 처럼 회사 이름만 있는 문자
+  if(card && bank.includes(card)) card = '';
+  return [bank, card].filter(Boolean).join(' ');
+}
+function smsMerchant(lines){
+  const cands = [];
+  for(const line of lines){
+    let t = smsStripTotals(line)
+      .replace(/\S*님의\s*.*?카드/g,' ')                                  // 임*주님의 알뜰살뜰 카드
+      .replace(SMS_CO_TOKEN,' ')                                           // 삼성1234, 신한카드(1234)
+      .replace(/\[[^\]]*\]/g,' ')
+      .replace(/\S*\*\S*/g,' ')                                            // 김*름, (2*1*), 이*진님
+      .replace(/[\d,]+\s*원/g,' ')
+      .replace(/(\d{4}[./-])?\d{1,2}[./-]\d{1,2}(\s*\([^)]{1,3}\))?/g,' ')
+      .replace(/\d{1,2}:\d{2}(:\d{2})?/g,' ')
+      .replace(/\S*카드(\([^)]*\))?/g,' ')
+      .replace(/(승인취소|취소|승인|결제|일시불|할부|\d+\s*개월|국내|해외|체크|신용|사용|출금|이용|금액|Web발신)/gi,' ')
+      .replace(/\(\s*\)/g,' ').replace(/[|,·:]/g,' ').replace(/\s+/g,' ').trim();
+    if(t.length >= 2 && !/^\d+$/.test(t)) cands.push(t);
+  }
+  return cands[0] || '';
+}
+function smsParseOne(msg){
+  const lines = msg.split('\n').map(l=>l.trim()).filter(Boolean);
+  let amount = 0;
+  for(const l of lines){ const m = smsStripTotals(l).match(/([\d,]+)\s*원/); if(m){ amount = Number(m[1].replace(/,/g,'')); break; } }
+  const {date, guessed} = smsDate(msg);
+  return {raw: msg, cancel: /취소/.test(msg), amount, date, dateGuessed: guessed, merchant: smsMerchant(lines), cardKey: smsCardKey(msg)};
+}
+function smsGuess(p){
+  // 결제수단
+  let methodId = '', known = false;
+  const learned = p.cardKey && S.smsMap[p.cardKey];
+  if(learned && method(learned.method) && !method(learned.method).hidden){ methodId = learned.method; known = true; }
+  if(!methodId) for(const [kw,id] of SMS_CARD_DEFAULT) if(p.raw.includes(kw) && method(id) && !method(id).hidden){ methodId = id; known = true; break; }
+  if(!methodId) methodId = (S.methods.find(m=>!m.hidden)||{}).id || '';
+  // 같은 사용처의 예전 기록
+  const past = S.entries.filter(e=>e.type==='expense' && e.memo && e.memo===p.merchant).sort(sortDesc)[0];
+  const hasCat = c => S.cats.expense.some(x=>x[0]===c);
+  let cat = past && hasCat(past.cat) ? past.cat : '';
+  if(!cat) for(const [re,c] of SMS_CAT_WORDS) if(re.test(p.merchant) && hasCat(c)){ cat = c; break; }
+  if(!cat && /배달/.test(p.merchant) && hasCat('식비')) cat = '식비';
+  if(!cat) cat = hasCat('기타') ? '기타' : (S.cats.expense[0]||[''])[0];
+  const m = method(methodId) || {};
+  let owner = past ? past.owner : (learned && learned.owner) || (m.living ? 'joint' : m.name && m.name.includes(S.names.a) ? 'a' : m.name && m.name.includes(S.names.b) ? 'b' : 'joint');
+  if(!OWNERS.includes(owner)) owner = 'joint';
+  return {methodId, known, cat, owner, fromPast: !!past};
+}
+function smsBuild(text){
+  return smsSplit(text).map(smsParseOne).map(p=>{
+    const it = {...p, ...smsGuess(p)};
+    if(!p.amount){ it.bad = '금액을 못 찾았어요'; it.on = false; return it; }
+    if(p.cancel){
+      it.target = S.entries.filter(e=>e.type==='expense' && e.amount===p.amount && (!p.merchant || e.memo===p.merchant) && e.date<=p.date).sort(sortDesc)[0] || null;
+      it.on = !!it.target;
+      return it;
+    }
+    it.dup = S.entries.some(e=>e.type==='expense' && e.date===p.date && e.amount===p.amount && e.memo===p.merchant);
+    it.on = !it.dup;
+    return it;
+  });
+}
+function openSmsPaste(){
+  let items = [];
+  const opt = (list, cur) => list.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('');
+  const draw = () => items.map((it,i)=>{
+    if(it.bad) return `<div class="smsitem off"><div class="smsnote bad">⚠️ ${esc(it.bad)}</div><div class="smsnote">${esc(it.raw.slice(0,60))}</div></div>`;
+    if(it.cancel) return `<div class="smsitem ${it.on?'':'off'}"><label class="top"><input type="checkbox" data-on="${i}" ${it.on?'checked':''} ${it.target?'':'disabled'}>
+        <div class="mid"><b>↩️ 취소 · ${esc(it.merchant||'사용처 모름')}</b><span>${shortDate(it.date)}</span></div><div class="amt">${won(it.amount)}원</div></label>
+        <div class="smsnote ${it.target?'':'bad'}">${it.target ? `원래 기록(${shortDate(it.target.date)} ${esc(it.target.memo||it.target.cat)})을 지워요` : '지울 원래 기록을 못 찾았어요'}</div></div>`;
+    const ms = S.methods.filter(m=>!m.hidden).map(m=>[m.id, m.name]);
+    return `<div class="smsitem ${it.on?'':'off'}">
+      <label class="top"><input type="checkbox" data-on="${i}" ${it.on?'checked':''}>
+        <div class="mid"><b>${esc(it.merchant||'사용처 모름')}</b><span>${shortDate(it.date)}${it.cardKey?' · '+esc(it.cardKey):''}</span></div>
+        <div class="amt exp">-${won(it.amount)}원</div></label>
+      <div class="smsgrid">
+        <input data-f="merchant" data-i="${i}" value="${esc(it.merchant)}" placeholder="사용처" maxlength="40">
+        <input type="date" data-f="date" data-i="${i}" value="${it.date}">
+        <select data-f="methodId" data-i="${i}">${opt(ms, it.methodId)}</select>
+        <select data-f="cat" data-i="${i}">${opt(S.cats.expense.map(c=>[c[0], c[1]+' '+c[0]]), it.cat)}</select>
+        <select data-f="owner" data-i="${i}" style="grid-column:1/3">${opt(OWNERS.map(o=>[o, '누가: '+ownerName(o)]), it.owner)}</select>
+      </div>
+      ${it.dup?'<div class="smsnote warn">⚠️ 같은 날·같은 금액·같은 사용처 기록이 이미 있어요 (그래도 넣으려면 체크)</div>':''}
+      ${!it.known?`<div class="smsnote warn">💳 처음 보는 카드예요${it.cardKey?` (${esc(it.cardKey)})`:''}. 결제수단을 골라 주시면 다음부터 기억해요.</div>`:''}
+      ${it.dateGuessed?'<div class="smsnote">📅 문자에 날짜가 없어서 오늘 날짜로 넣었어요.</div>':''}
+    </div>`;
+  }).join('');
+  const refresh = s => {
+    s.querySelector('#sList').innerHTML = items.length ? draw() : '';
+    const pay = items.filter(it=>it.on && !it.cancel && !it.bad).length, del = items.filter(it=>it.on && it.cancel).length;
+    const btn = s.querySelector('#sSave');
+    btn.textContent = pay||del ? [pay?`${pay}건 저장`:'', del?`${del}건 지우기`:''].filter(Boolean).join(' · ') : '저장할 게 없어요';
+    btn.disabled = !(pay||del);
+    s.querySelector('#sBtns').classList.toggle('hidden', !items.length);
+  };
+  openModal(`
+    <div class="sheethead"><h3>📋 결제 문자로 기록</h3><button class="xbtn" id="sX" aria-label="닫기">✕</button></div>
+    <button class="addbtn" id="sClip" style="width:100%">클립보드에서 붙여넣기</button>
+    <textarea class="inp smstxt" id="sTxt" style="margin-top:8px" placeholder="결제 문자를 복사해서 여기에 붙여넣으세요.&#10;여러 개는 줄을 한 칸 띄워서 붙여넣어요."></textarea>
+    <div id="sList"></div>
+    <div class="btns hidden" id="sBtns"><button class="btn" id="sCancel">취소</button><button class="btn pri" id="sSave">저장</button></div>
+  `, s=>{
+    const txt = s.querySelector('#sTxt');
+    const read = () => { items = txt.value.trim() ? smsBuild(txt.value) : []; refresh(s);
+      if(txt.value.trim() && !items.length) s.querySelector('#sList').innerHTML = '<div class="smsnote bad">결제 문자를 찾지 못했어요.</div>'; };
+    let tmr; txt.addEventListener('input', ()=>{ clearTimeout(tmr); tmr = setTimeout(read, 250); });
+    s.querySelector('#sClip').onclick = async ()=>{
+      try{ const t = await navigator.clipboard.readText(); if(!t.trim()) return toast('클립보드가 비어 있어요');
+        txt.value = (txt.value.trim() ? txt.value.trim()+'\n\n' : '') + t.trim(); read(); }
+      catch(e){ txt.focus(); toast('아래 칸을 길게 눌러 붙여넣어 주세요'); }
+    };
+    s.querySelector('#sX').onclick = s.querySelector('#sCancel').onclick = ()=>closeModal();
+    const list = s.querySelector('#sList');
+    list.addEventListener('change', ev=>{
+      const t = ev.target;
+      if(t.dataset.on!==undefined){ items[+t.dataset.on].on = t.checked; refresh(s); return; }
+      if(t.dataset.f){ const it = items[+t.dataset.i]; it[t.dataset.f] = t.value; if(t.dataset.f==='methodId') it.known = true; }
+    });
+    list.addEventListener('input', ev=>{ const t = ev.target; if(t.dataset.f==='merchant') items[+t.dataset.i].merchant = t.value.trim(); });
+    s.querySelector('#sSave').onclick = ()=>{
+      const now = Date.now(); let added = 0, removed = 0;
+      for(const it of items){
+        if(!it.on || it.bad) continue;
+        if(it.cancel){ if(it.target){ S.entries = S.entries.filter(e=>e.id!==it.target.id); removed++; } continue; }
+        if(!it.date) continue;
+        S.entries.push({id:uid(), type:'expense', amount:it.amount, date:it.date, cat:it.cat, owner:it.owner, whoName:'', method:it.methodId, memo:it.merchant, createdAt:now+added, updatedAt:now});
+        if(it.cardKey) S.smsMap[it.cardKey] = {method: it.methodId, owner: it.owner};
+        added++;
+      }
+      save(); closeModal();
+      const months = [...new Set(items.filter(it=>it.on&&!it.cancel&&!it.bad).map(it=>it.date.slice(0,7)))];
+      if(months.length===1) curM = months[0];
+      render(); toast([added?`${added}건 저장했어요`:'', removed?`${removed}건 지웠어요`:''].filter(Boolean).join(' · '));
+    };
+    setTimeout(()=>txt.focus(), 250);
+  });
+}
+
 /* ---------- 이벤트 ---------- */
 document.querySelector('nav.tabs').addEventListener('click', e=>{
   const b = e.target.closest('button'); if(!b) return;
@@ -1174,6 +1383,7 @@ document.querySelector('nav.tabs').addEventListener('click', e=>{
 $('#prevM').onclick = ()=>{ curM = addMonth(curM,-1); render(); };
 $('#nextM').onclick = ()=>{ curM = addMonth(curM,1); render(); };
 $('#monthLabel').onclick = ()=>{ if(curM!==thisMonth()){ curM = thisMonth(); render(); toast('이번 달로 왔어요'); } };
+$('#smsFab').onclick = ()=>openSmsPaste();
 $('#fab').onclick = ()=> tab==='save' ? openSaveChooser() : openEntry(null,'expense');
 $('#view').addEventListener('click', e=>{
   const t = e.target.closest('[data-edit],[data-fown],[data-fcat],[data-rec],[data-list],[data-rename],[data-act],[data-new]');
