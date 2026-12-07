@@ -36,7 +36,7 @@ header h1{font-size:17px;margin:0;font-weight:700}
 .month button:active{background:var(--line)}
 #monthLabel{width:auto;height:auto;border-radius:10px;padding:4px 6px;font-weight:700;font-size:16px;color:var(--ink);display:flex;flex-direction:column;align-items:center;line-height:1.15}
 #monthLabel .backnow{font-size:11px;color:var(--pri);font-weight:700}
-main{padding:4px 14px calc(env(safe-area-inset-bottom) + 210px);max-width:560px;margin:0 auto}
+main{padding:4px 14px calc(env(safe-area-inset-bottom) + 150px);max-width:560px;margin:0 auto}
 .card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .card h2{font-size:15px;margin:0 0 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .card h2 small{font-weight:500;color:var(--sub);font-size:13px}
@@ -71,7 +71,7 @@ main{padding:4px 14px calc(env(safe-area-inset-bottom) + 210px);max-width:560px;
 .catrow .v{font-weight:700;font-size:14px;text-align:right}
 .catrow .v small{font-weight:500;color:var(--sub);font-size:12px;margin-left:5px}
 .catrow .bar{grid-column:2/4;height:7px}
-.catrow .bar i{background:var(--pri)}
+.catrow .bar i{background:var(--catbar,var(--pri))}
 .catrow.inv .bar i{background:var(--inv)}
 .empty{color:var(--sub);text-align:center;padding:18px 0;font-size:14px}
 .dayhead{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);font-weight:600;margin:14px 4px 6px}
@@ -222,9 +222,24 @@ label.f{margin:12px 0 6px}
 .daterow .chip{flex:none;padding:9px 13px}
 .daterow input[type=date].inp{flex:1;min-height:40px;padding:8px 10px}
 .btns.sticky{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:16px -18px calc(-18px - env(safe-area-inset-bottom));padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:2}
-.statsbar{width:100%;display:flex;justify-content:flex-start;text-align:left;align-items:center;background:var(--card);border-radius:var(--r);padding:13px 16px;margin-bottom:10px;font-weight:700;font-size:14.5px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.statsbar span{color:var(--pri);font-size:13.5px}
+.statsbar{width:100%;display:flex;justify-content:space-between;text-align:left;align-items:center;background:var(--card);border-radius:var(--r);padding:13px 16px;margin-bottom:10px;font-weight:700;font-size:14.5px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.statsbar .tog{color:var(--pri);font-size:13.5px;flex:none}
 .morebtn{width:100%;padding:8px;margin-top:4px;border-radius:10px;background:var(--bg);color:var(--sub);font-weight:700;font-size:13.5px}
+.homeseg{margin:2px 0 10px}
+.homeseg button small{font-size:11.5px;color:var(--faint);font-weight:600}
+.searchrow{margin-bottom:8px}
+.searchrow .inp{padding:10px 12px;background:#fff}
+.listown{margin-bottom:8px}
+.methods{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+.methods button{border-radius:12px;padding:9px 10px;font-size:13px;line-height:1.25;width:auto}
+.catgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px}
+.catgrid button{padding:7px 2px 6px;font-size:12px;overflow-wrap:normal;word-break:keep-all}
+.methods button{align-items:center;min-height:46px}
+.methods button small{display:block!important;margin:1px 0 0!important;font-size:11px}
+.row .mid > span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.formtop{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.formtop h3{margin:0;flex:1}
+.formtop .smsbtn{padding:7px 11px;border-radius:99px;background:var(--pri-soft);color:var(--pri);font-weight:700;font-size:13px}
 .sectitle{font-size:13px;color:var(--sub);font-weight:700;margin:18px 4px 4px}
 </style>
 </head>
@@ -239,7 +254,6 @@ label.f{margin:12px 0 6px}
 </header>
 <main id="view"></main>
 <button id="fab" aria-label="기록 추가">+</button>
-<button id="smsFab" aria-label="결제 문자로 기록">📋<small>문자</small></button>
 <nav class="tabs">
   <button data-tab="home" class="on"><span class="e">💸</span>지출</button>
   <button data-tab="save"><span class="e">🏦</span>모으기</button>
@@ -249,7 +263,7 @@ label.f{margin:12px 0 6px}
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.07e';
+const APP_VERSION = '2026.12.07f';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -450,43 +464,51 @@ function ownerBar(byOwner, total){
 const chipBtn = (attr, v, cur, l) => `<button class="chip ${cur===v?'on':''}" data-${attr}="${esc(v)}">${esc(l)}</button>`;
 
 /* ---------- 지출 탭 ---------- */
-let catAll = false, statsOpen = false;
+let catAll = false, statsOpen = false, homeView = 'sum', sumOwner = '', q = '';
+function searchHit(e, words){
+  const m = method(e.method);
+  const hay = [e.memo, e.cat, m && m.name, ownerName(e.owner), String(e.amount), won(e.amount)].join(' ').toLowerCase();
+  return words.every(w => hay.includes(w));
+}
 function renderHome(){
   const exp = inMonth(curM,'expense');
+  const seg = `<div class="seg homeseg"><button data-hv="sum" class="${homeView==='sum'?'on':''}">요약</button><button data-hv="list" class="${homeView==='list'?'on':''}">내역 <small>${exp.length}</small></button></div>`;
+  return seg + (homeView==='sum' ? renderSum(exp) : renderList(exp));
+}
+function renderSum(exp){
   const total = sum(exp);
   const prev = sum(inMonth(addMonth(curM,-1),'expense'));
   const diff = total - prev;
   const living = sum(exp, isLiving);
   const byOwner = {}; for(const e of exp) byOwner[e.owner]=(byOwner[e.owner]||0)+e.amount;
-  const ownList = fOwner ? exp.filter(e=>e.owner===fOwner) : exp;
+  const ownList = sumOwner ? exp.filter(e=>e.owner===sumOwner) : exp;
   const ownTotal = sum(ownList);
-  const shown = (fCat ? ownList.filter(e=>e.cat===fCat) : ownList).sort(sortDesc);
+  const catCount = new Set(ownList.map(e=>e.cat)).size;
   const byMethod = {}; for(const e of exp) byMethod[e.method]=(byMethod[e.method]||0)+e.amount;
   const months = []; for(let i=5;i>=0;i--) months.push(addMonth(curM,-i));
   const mt = months.map(m=>({m, v:sum(inMonth(m,'expense'))}));
   const max = Math.max(1, ...mt.map(x=>x.v));
   const pending = curM===thisMonth() ? S.recurring.filter(r=>r.active && r.type==='expense' && !(r.done||[]).includes(curM)) : [];
-  const groups = {}; for(const e of shown)(groups[e.date]=groups[e.date]||[]).push(e);
-  const catCount = new Set(ownList.map(e=>e.cat)).size;
   return `
   <div class="card">
     <h2>${Number(curM.slice(5))}월 총 사용금액 <small>${exp.length}건</small></h2>
     <div class="big exp">${won(total)}원</div>
     <div class="subline">${!prev ? (total ? '지난달 기록이 없어서 비교할 수 없어요' : '아직 기록이 없어요') : diff===0 ? '지난달과 똑같이 썼어요' : `지난달보다 <b class="${diff>0?'exp':'dep'}">${won(Math.abs(diff))}원 ${diff>0?'더':'덜'}</b> 썼어요`}</div>
-    <div class="sum2" style="margin-top:12px">
+    <div class="sum2" style="margin-top:10px">
       <div><span>생활비 통장에서</span><b>${won(living)}</b></div>
       <div><span>개인 카드·현금</span><b>${won(total-living)}</b></div>
     </div>
+    ${total ? `<div style="margin-top:12px">${ownerBar(byOwner,total)}</div>` : ''}
   </div>
-  <div class="card">
-    <h2>카테고리별 사용금액 ${fCat?`<button class="linkbtn" data-fcat="${esc(fCat)}">전체 보기</button>`:'<small>누르면 내역만 모아 봐요</small>'}</h2>
-    <div class="chips" style="margin-bottom:8px">${chipBtn('fown','',fOwner,'모두')}${OWNERS.map(o=>chipBtn('fown',o,fOwner,ownerName(o))).join('')}</div>
+  <div class="card" style="${sumOwner?`--catbar:var(--${sumOwner}-line)`:''}">
+    <h2>카테고리별 사용금액 <small>누르면 그 내역만 봐요</small></h2>
+    <div class="chips" style="margin-bottom:6px">${chipBtn('sown','',sumOwner,'모두')}${OWNERS.map(o=>chipBtn('sown',o,sumOwner,ownerName(o))).join('')}</div>
     ${catRows(ownList,'expense',ownTotal,'',true, catAll?0:5) || '<div class="empty">지출 기록이 없어요.</div>'}
     ${catCount>5 ? `<button class="morebtn" data-catall="1">${catAll?'접기 ▴':`나머지 ${catCount-5}개 더 보기 ▾`}</button>`:''}
-    ${fOwner && ownTotal ? `<div class="hint" style="text-align:right">${esc(ownerName(fOwner))} 합계 ${won(ownTotal)}원</div>`:''}
+    ${sumOwner && ownTotal ? `<div class="hint" style="text-align:right">${esc(ownerName(sumOwner))} 합계 ${won(ownTotal)}원</div>`:''}
   </div>
-  <button class="statsbar" data-stats="1"><span class="t">📊 누가 · 결제수단 · 6개월${pending.length?' · 고정지출':''} <span>${statsOpen?'접기 ▴':'더 보기 ▾'}</span></span></button>
-  ${statsOpen ? `<div class="card"><h2>누가 썼나요</h2>${ownerBar(byOwner,total)}</div>
+  <button class="statsbar" data-stats="1"><span>📊 결제수단 · 6개월${pending.length?' · 남은 고정지출':''}</span><span class="tog">${statsOpen?'접기 ▴':'더 보기 ▾'}</span></button>
+  ${statsOpen ? `
   <div class="card"><h2>결제수단별</h2>
     ${S.methods.filter(m=>byMethod[m.id]).map(m=>`<div class="setrow"><span class="l">${esc(m.icon)} ${esc(m.name)} ${m.living?'<span class="tag liv">생활비</span>':''}${m.hidden?' <small style="color:var(--faint)">(숨김)</small>':''}</span><b>${won(byMethod[m.id])}원</b></div>`).join('')}
     ${(()=>{ const lost = Object.keys(byMethod).filter(id=>!method(id)).reduce((a,id)=>a+byMethod[id],0); return lost ? `<div class="setrow"><span class="l">❔ 결제수단 없음</span><b>${won(lost)}원</b></div>` : ''; })()}
@@ -498,13 +520,31 @@ function renderHome(){
   ${pending.length?`<div class="card"><h2>이번 달 남은 고정지출</h2>${pending.sort((a,b)=>a.day-b.day).map(r=>`
     <div class="row"><div class="ico">${catIcon('expense',r.cat)}</div>
     <div class="mid"><b>${esc(r.name)}</b><span><span class="tag ${r.owner}">${esc(ownerName(r.owner))}</span>매달 ${r.day}일</span></div>
-    <div class="amt">${won(r.amount)}원</div></div>`).join('')}</div>`:''}` : ''}
-  <div class="sectitle">지출 내역${fOwner?' · '+esc(ownerName(fOwner)):''}${fCat?' · '+esc(fCat):''} (${shown.length}건 · ${won(sum(shown))}원)</div>
-  ${fCat||fOwner ? `<div class="filterbar"><span>🔍 <b>${esc([fCat, fOwner?ownerName(fOwner):''].filter(Boolean).join(' · '))}</b>만 보는 중이에요${exp.length>shown.length?` <small>(전체 ${exp.length}건 중 ${shown.length}건)</small>`:''}</span><button data-clearfilt="1">✕ 전체 보기</button></div>` : ''}
-  ${Object.keys(groups).length ? Object.entries(groups).map(([d,es])=>`
-    <div class="dayhead"><span>${dayLabel(d)}</span><span>${won(sum(es))}원</span></div>
-    <div class="card" style="padding:4px 16px">${es.map(e=>entryRow(e)).join('')}</div>`).join('')
-    : '<div class="card"><div class="empty">아직 기록이 없어요.<br>오른쪽 아래 <b>+</b> 버튼으로 지출을 적어보세요.</div></div>'}`;
+    <div class="amt">${won(r.amount)}원</div></div>`).join('')}</div>`:''}` : ''}`;
+}
+function renderList(exp){
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  // 검색어가 있으면 전체 기간에서 찾아요
+  let list = words.length ? S.entries.filter(e=>e.type==='expense') : exp;
+  if(fOwner) list = list.filter(e=>e.owner===fOwner);
+  if(fCat) list = list.filter(e=>e.cat===fCat);
+  if(words.length) list = list.filter(e=>searchHit(e, words));
+  list = [...list].sort(sortDesc);
+  const groups = {}; for(const e of list)(groups[e.date]=groups[e.date]||[]).push(e);
+  const label = [fCat, fOwner?ownerName(fOwner):'', words.length?`"${q.trim()}"`:''].filter(Boolean).join(' · ');
+  const cap = 150, keys = Object.keys(groups);
+  let shownN = 0; const keep = [];
+  for(const k of keys){ if(shownN >= cap) break; keep.push(k); shownN += groups[k].length; }
+  return `
+  <div class="searchrow"><input id="qInp" class="inp" type="search" enterkeyhint="search" placeholder="🔍 검색 (가게·메모·카테고리·금액)" value="${esc(q)}" autocomplete="off"></div>
+  <div class="chips listown">${chipBtn('fown','',fOwner,'모두')}${OWNERS.map(o=>chipBtn('fown',o,fOwner,ownerName(o))).join('')}</div>
+  ${label ? `<div class="filterbar"><span>🔍 <b>${esc(label)}</b>${words.length?' · 전체 기간':''} — ${list.length}건 · ${won(sum(list))}원</span><button data-clearfilt="1">✕ 전체</button></div>`
+          : `<div class="sectitle" style="margin-top:4px">${Number(curM.slice(5))}월 지출 ${list.length}건 · ${won(sum(list))}원</div>`}
+  ${keep.length ? keep.map(d=>`
+    <div class="dayhead"><span>${words.length && !d.startsWith(curM) ? d.slice(0,4)+'년 ' : ''}${dayLabel(d)}</span><span>${won(sum(groups[d]))}원</span></div>
+    <div class="card" style="padding:2px 14px">${groups[d].map(e=>entryRow(e)).join('')}</div>`).join('')
+    : `<div class="card"><div class="empty">${label ? '찾는 기록이 없어요.' : '아직 기록이 없어요.<br>오른쪽 아래 <b>+</b> 버튼으로 지출을 적어보세요.'}</div></div>`}
+  ${keys.length > keep.length ? `<div class="hint" style="text-align:center">최근 ${shownN}건까지 보여요. 검색어를 더 자세히 적어 보세요.</div>` : ''}`;
 }
 
 /* ---------- 모으기 탭 ---------- */
@@ -636,7 +676,6 @@ function render(){
   $('#monthLabel').innerHTML = esc(monthLabel(curM)) + (curM!==thisMonth() ? ' <small class="backnow">이번 달 ↩</small>' : '');
   $('#monthNav').classList.toggle('hidden', tab==='settings');
   $('#fab').classList.toggle('hidden', tab==='settings');
-  $('#smsFab').classList.toggle('hidden', tab!=='home');
   $('#fab').style.background = tab==='save' ? 'var(--dep)' : '';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
   $('#view').innerHTML = ({home:renderHome, save:renderSave, settings:renderSettings})[tab]();
@@ -788,12 +827,13 @@ function openEntry(id, type){
     owner: type==='deposit'?last.dep : type==='invest'?last.invOwner : last.owner, method:last.method, memo:''};
   const title = e ? (kind==='expense'?'지출 고치기':'모으기 고치기') : (kind==='expense'?'💸 지출 기록':'🏦 모으기 기록');
   openModal(`
-    <h3>${title}</h3>
+    <div class="formtop"><h3>${title}</h3>${!e && kind==='expense' ? '<button type="button" class="smsbtn" id="fSms">📋 문자로 채우기</button>' : ''}<button type="button" class="xbtn" id="fX" aria-label="닫기">✕</button></div>
     ${e?'':partsHTML(kind)}
     ${amountField(st.amount)}
-    <input id="fMemo" class="inp memoinp" maxlength="40" placeholder="${kind==='expense'?'어디에 썼나요? (예: 이마트, 예빈 기저귀)':'메모 (예: 12월 생활비, 삼성전자)'}" value="${esc(st.memo)}">
     <div class="daterow"><button type="button" class="chip" data-day="0">오늘</button><button type="button" class="chip" data-day="1">어제</button><input type="date" id="fDate" class="inp" value="${st.date}"></div>
     ${fieldsHTML()}
+    <label class="f">${kind==='expense'?'어디에 썼나요? (선택)':'메모 (선택)'}</label>
+    <input id="fMemo" class="inp" maxlength="40" placeholder="${kind==='expense'?'예: 이마트, 예빈 기저귀':'예: 12월 생활비, 삼성전자'}" value="${esc(st.memo)}">
     ${e&&e.recId?'<div class="hint">🔁 매달 자동으로 들어온 기록이에요. 여기서 고쳐도 다음 달 금액은 그대로예요.</div>':''}
     <div class="btns sticky">${e?'<button class="btn del" id="fDel">삭제</button>':''}<button class="btn" id="fCancel">취소</button><button class="btn pri" id="fSave" style="${kind==='save'?'background:var(--dep)':''}">저장</button></div>
   `, s=>{
@@ -804,7 +844,8 @@ function openEntry(id, type){
     dateInp.addEventListener('change', paintDay); paintDay();
     bindParts(s, st, t=>{ if(t.dataset.day!==undefined){ dateInp.value = dayStr(+t.dataset.day); paintDay(); } });
     if(!e) setTimeout(()=>s.querySelector('#fAmt').focus(), 250);
-    s.querySelector('#fCancel').onclick = ()=>closeModal();
+    s.querySelector('#fCancel').onclick = s.querySelector('#fX').onclick = ()=>closeModal();
+    const smsB = s.querySelector('#fSms'); if(smsB) smsB.onclick = ()=>swapModal(openSmsPaste);
     if(e) s.querySelector('#fDel').onclick = ()=>swapModal(()=>confirmBox('이 기록을 지울까요?','삭제',()=>{ S.entries=S.entries.filter(x=>x.id!==id); save(); render(); toast('지웠어요'); }));
     s.querySelector('#fSave').onclick = ()=>{
       const amount = getAmt(), date = s.querySelector('#fDate').value;
@@ -844,7 +885,7 @@ function openRec(id, kind){
     ? {type:'expense', name:'', amount:0, cat:'주거·관리비', owner:'joint', method:'toss', day:25, active:true}
     : {type:'deposit', name:'', amount:0, cat:'', owner:S.depositors[0]?.id||'', method:'', day:25, active:true};
   openModal(`
-    <h3>${r?'자동 항목 고치기':kind==='expense'?'고정지출 추가':'매달 모으기 추가'}</h3>
+    <div class="formtop"><h3>${r?'자동 항목 고치기':kind==='expense'?'고정지출 추가':'매달 모으기 추가'}</h3><button type="button" class="xbtn" id="rX" aria-label="닫기">✕</button></div>
     ${r?'':partsHTML(kind)}
     <label class="f">이름</label><input id="rName" class="inp" maxlength="30" placeholder="${kind==='expense'?'예: 관리비, 넷플릭스':'예: 남편 생활비, ISA 적립'}" value="${esc(st.name)}">
     <label class="f">금액</label>${amountField(st.amount)}
@@ -857,7 +898,7 @@ function openRec(id, kind){
   `, s=>{
     const getAmt = bindAmount(s);
     bindParts(s, st, t=>{ if(t.id==='rAct'){ st.active=!st.active; t.classList.toggle('on', st.active); } });
-    s.querySelector('#rCancel').onclick = ()=>closeModal();
+    s.querySelector('#rCancel').onclick = s.querySelector('#rX').onclick = ()=>closeModal();
     if(r) s.querySelector('#rDel').onclick = ()=>swapModal(()=>confirmBox('이 자동 항목을 지울까요?<br><small style="font-weight:400;color:var(--sub)">이미 들어간 기록은 남아 있어요.</small>','삭제',()=>{ S.recurring=S.recurring.filter(x=>x.id!==id); save(); render(); toast('지웠어요'); }));
     s.querySelector('#rSave').onclick = ()=>{
       const name = s.querySelector('#rName').value.trim(), amount = getAmt(), day = Number(s.querySelector('#rDay').value);
@@ -1472,25 +1513,26 @@ function openSmsPaste(){
 /* ---------- 이벤트 ---------- */
 document.querySelector('nav.tabs').addEventListener('click', e=>{
   const b = e.target.closest('button'); if(!b) return;
-  tab = b.dataset.tab; fCat = ''; fOwner = ''; render(); window.scrollTo(0,0);   // 다른 탭에 다녀오면 걸러 보기 풀기
+  tab = b.dataset.tab; fCat = ''; fOwner = ''; q = ''; render(); window.scrollTo(0,0);   // 다른 탭에 다녀오면 걸러 보기 풀기
 });
 $('#prevM').onclick = ()=>{ curM = addMonth(curM,-1); render(); };
 $('#nextM').onclick = ()=>{ curM = addMonth(curM,1); render(); };
 $('#monthLabel').onclick = ()=>{ if(curM!==thisMonth()){ curM = thisMonth(); render(); toast('이번 달로 왔어요'); } };
-$('#smsFab').onclick = ()=>openSmsPaste();
 $('#fab').onclick = ()=> tab==='save' ? openSaveChooser() : openEntry(null,'expense');
 $('#view').addEventListener('click', e=>{
   const cb = e.target.closest('[data-color]'); if(cb){ openColor(cb.dataset.color); return; }
   if(e.target.closest('[data-catall]')){ catAll = !catAll; render(); return; }
   if(e.target.closest('[data-stats]')){ statsOpen = !statsOpen; render(); return; }
-  if(e.target.closest('[data-clearfilt]')){ fCat=''; fOwner=''; render(); return; }
+  if(e.target.closest('[data-clearfilt]')){ fCat=''; fOwner=''; q=''; render(); return; }
+  const hv = e.target.closest('[data-hv]'); if(hv){ homeView = hv.dataset.hv; render(); window.scrollTo(0,0); return; }
+  const so = e.target.closest('[data-sown]'); if(so){ sumOwner = so.dataset.sown; render(); return; }
   const t = e.target.closest('[data-edit],[data-fown],[data-fcat],[data-rec],[data-list],[data-rename],[data-act],[data-new]');
   if(!t) return;
   const d = t.dataset;
   if(d.edit) openEntry(d.edit);
   else if(d.new) openEntry(null, d.new);
-  else if(d.fown!==undefined){ fOwner=d.fown; fCat=''; render(); }
-  else if(d.fcat!==undefined){ fCat = fCat===d.fcat ? '' : d.fcat; render(); if(fCat){ const el=document.querySelector('.sectitle'); el && el.scrollIntoView({behavior:'smooth', block:'start'}); } }
+  else if(d.fown!==undefined){ fOwner=d.fown; render(); }
+  else if(d.fcat!==undefined){ fCat = d.fcat; fOwner = sumOwner; q = ''; homeView = 'list'; render(); window.scrollTo(0,0); }   // 요약에서 카테고리 → 내역으로
   else if(d.rec) d.rec.startsWith('new') ? openRec(null, d.rec.slice(4)) : openRec(d.rec);
   else if(d.list) openList(d.list);
   else if(d.rename) openRename(d.rename);
@@ -1503,10 +1545,16 @@ $('#view').addEventListener('click', e=>{
   else if(d.act==='restore') openRestore();
   else if(d.act==='reset') confirmBox(`모든 기록과 설정을 지울까요?<br><small style="font-weight:400;color:var(--sub)">되돌릴 수 없어요. 먼저 백업을 만들어 두세요.${sync.code?'<br><b style="color:var(--exp)">두 폰이 연결돼 있어서 상대방 폰의 기록도 함께 지워져요.</b>':''}</small>`,'모두 지우기',()=>{ S=freshState(); save(); render(); toast('모두 지웠어요'); });
 });
+let qTimer;
+$('#view').addEventListener('input', e=>{
+  if(e.target.id!=='qInp') return;
+  q = e.target.value; clearTimeout(qTimer);
+  qTimer = setTimeout(()=>{ const pos = e.target.selectionStart; render(); const n = $('#qInp'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} } }, 250);
+});
 let lastDayChecked = today();
 document.addEventListener('visibilitychange', ()=>{
   if(document.visibilityState!=='visible') return;
-  if(!modalOpen && (fCat || fOwner)){ fCat = ''; fOwner = ''; }   // 앱을 다시 열면 전체로
+  if(!modalOpen && (fCat || fOwner || q)){ fCat = ''; fOwner = ''; q = ''; }   // 앱을 다시 열면 전체로
   if(today()!==lastDayChecked){ if(curM===lastDayChecked.slice(0,7)) curM=thisMonth(); lastDayChecked=today(); }
   runRecurring(); render();
   resync();
