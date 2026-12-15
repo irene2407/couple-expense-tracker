@@ -240,6 +240,19 @@ label.f{margin:12px 0 6px}
 .formtop{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .formtop h3{margin:0;flex:1}
 .formtop .smsbtn{padding:7px 11px;border-radius:99px;background:var(--pri-soft);color:var(--pri);font-weight:700;font-size:13px}
+.incm{padding:0;overflow:hidden}
+.incm.cur{box-shadow:0 0 0 2px var(--dep) inset}
+.inchead{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 16px;text-align:left}
+.inchead small{display:block;font-size:12px;color:var(--sub);font-weight:400;margin-top:1px}
+.inct{text-align:right;flex:none}.inct b{font-size:16px}.inct small{display:block;font-size:11.5px;color:var(--sub)}.inct small.done{color:var(--pri)}
+.incbody{padding:0 16px 12px;border-top:1px solid var(--line)}
+.incrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.incrow .nm{flex:1;min-width:0}.incrow b.plan{color:var(--sub)}
+.gotbtn{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;font-size:14px;font-weight:800;color:#fff;display:grid;place-items:center}
+.gotbtn.on{background:var(--dep);border-color:var(--dep)}
+.incin{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.incin .nm{flex:1;min-width:0;font-size:14px;font-weight:600}
+.incin .amtin{width:44%;flex:none;text-align:right;padding:9px 10px}
 .sectitle{font-size:13px;color:var(--sub);font-weight:700;margin:18px 4px 4px}
 </style>
 </head>
@@ -257,13 +270,14 @@ label.f{margin:12px 0 6px}
 <nav class="tabs">
   <button data-tab="home" class="on"><span class="e">💸</span>지출</button>
   <button data-tab="save"><span class="e">🏦</span>모으기</button>
+  <button data-tab="inc"><span class="e">💰</span>예상 수입</button>
   <button data-tab="settings"><span class="e">⚙️</span>설정</button>
 </nav>
 <div id="modal"></div>
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.07g';
+const APP_VERSION = '2026.12.15';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -296,6 +310,7 @@ function freshState(){
     depositors:[{id:'d1',name:'남편'},{id:'d2',name:'아내'},{id:'d3',name:'기타'}],
     living:{start:0, startDate:''},
     smsMap:{},
+    income:null,   // 예상 수입 {items:[{id,name,icon,hidden?}], months:{'YYYY-MM':{v:{id:금액}, got:{id:true}, note}}}
     colors:{},     // 사람별 색 {joint,a,b,c: '#hex'} (비어 있으면 기본 색)     // 결제 문자 속 카드 이름 → {method, owner} (한 번 고르면 기억)
     deleted:{},    // 지운 기록 id → 지운 시각 (두 폰 합칠 때 되살아나지 않게)
     delMonth:{},   // 지운 기록 id → 그 기록의 달 (달별 문서에 삭제 표시를 넣기 위해)
@@ -312,6 +327,8 @@ function fill(){
   for(const k in f) if(S[k]===undefined) S[k]=f[k];
   for(const k in f.names) if(!S.names[k]) S.names[k]=f.names[k];
   if(!S.deleted) S.deleted={}; if(!S.setAt) S.setAt={}; if(!S.delMonth) S.delMonth={};
+  if(!S.income || !Array.isArray(S.income.items)) S.income = {items: INCOME_DEFAULT_ITEMS.map(x=>({...x})), months:{}};
+  if(!S.income.months) S.income.months = {};
   // 예전 버전: 입금자가 a/b 로 저장된 기록 → 입금자 목록으로
   const map = {a:'d1', b:'d2'};
   for(const x of [...S.entries, ...S.recurring]) if(x.type==='deposit' && map[x.owner]) x.owner = map[x.owner];
@@ -326,7 +343,10 @@ function saveLocal(){
   catch(e){ toast('이 브라우저에는 저장이 안 돼요. 새로고침하면 사라질 수 있어요.'); }
 }
 /* 무엇이 바뀌었는지 자동으로 표시: 바뀐 기록은 updatedAt, 사라진 기록은 deleted, 바뀐 설정 묶음은 setAt */
-const BLOCKS = ['names','cats','methods','depositors','living','smsMap','colors'];
+const BLOCKS = ['names','cats','methods','depositors','living','smsMap','colors','income'];
+const INCOME_DEFAULT_ITEMS = [
+  {id:'salary',name:'급여',icon:'💼'},{id:'mat',name:'출산휴가 급여',icon:'🤰'},{id:'parental',name:'육아휴직 급여',icon:'👶'},
+  {id:'firstmeet',name:'첫만남이용권',icon:'🎁'},{id:'bucheon',name:'부천 출산지원금',icon:'🏛️'},{id:'parentpay',name:'부모급여',icon:'🍼'},{id:'child',name:'아동수당',icon:'🧒'}];
 const ITEM_KEYS = ['entries','recurring'];
 let snap0 = null;
 const itemSig = x => { const {updatedAt, done, ...rest} = x; return JSON.stringify(rest); };
@@ -618,6 +638,8 @@ function renderSettings(){
     <div class="setrow"><span class="l">입금하는 사람<small>${S.depositors.map(d=>esc(d.name)).join(' · ')}</small></span><button class="minibtn" data-list="depositors">편집</button></div>
   </div>
   <div class="card"><h2>매달 모으기 <button class="linkbtn" data-rec="new-save">+ 추가</button></h2>${recRows('save')}</div>
+  <div class="card"><h2>💰 예상 수입 항목 <button class="linkbtn" data-list="income">편집</button></h2>
+    <div class="hint" style="margin:0">${S.income.items.filter(x=>!x.hidden).map(x=>esc(x.icon)+' '+esc(x.name)).join(' · ')}</div></div>
   <div class="card"><h2>투자 종류 <button class="linkbtn" data-list="invest">편집</button></h2>
     <div class="hint" style="margin:0">${S.cats.invest.map(c=>esc(c[1])+' '+esc(c[0])).join(' · ')}</div></div>
 
@@ -674,11 +696,11 @@ function openColor(o){
 function render(){
   applyColors();
   $('#monthLabel').innerHTML = esc(monthLabel(curM)) + (curM!==thisMonth() ? ' <small class="backnow">이번 달 ↩</small>' : '');
-  $('#monthNav').classList.toggle('hidden', tab==='settings');
-  $('#fab').classList.toggle('hidden', tab==='settings');
+  $('#monthNav').classList.toggle('hidden', tab==='settings' || tab==='inc');
+  $('#fab').classList.toggle('hidden', tab==='settings' || tab==='inc');
   $('#fab').style.background = tab==='save' ? 'var(--dep)' : '';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
-  $('#view').innerHTML = ({home:renderHome, save:renderSave, settings:renderSettings})[tab]();
+  $('#view').innerHTML = ({home:renderHome, save:renderSave, inc:renderIncome, settings:renderSettings})[tab]();
 }
 
 /* ---------- 팝업 ---------- */
@@ -938,6 +960,10 @@ const LISTS = {
     set:(m,n,i)=>{ m.name=n; m.icon=i||m.icon; },
     soft:true,
     hint:'이름을 누르면 고칠 수 있어요. 스위치를 켠 결제수단으로 쓴 돈만 생활비 통장 잔액에서 빠져요. 스위치를 바꾸면 예전 기록까지 잔액이 다시 계산돼요. 숨긴 결제수단은 새 기록에만 안 보이고, 예전 기록과 잔액은 그대로예요.'},
+  income:{title:'예상 수입 항목', arr:()=>S.income.items, name:x=>x.name, icon:x=>x.icon, hasIcon:true, soft:true,
+    label:x=>`${esc(x.icon)} ${esc(x.name)}${x.hidden?'<small>숨김</small>':''}`,
+    make:(n,i)=>({id:uid(), name:n, icon:i||'💵'}), set:(x,n,i)=>{ x.name=n; x.icon=i||x.icon; },
+    hint:'이름을 누르면 고칠 수 있어요. 숨긴 항목은 새로 입력할 때만 안 보이고, 이미 적은 금액은 그대로 남아요.'},
   depositors:{title:'생활비 입금하는 사람', arr:()=>S.depositors, name:d=>d.name, label:d=>esc(d.name),
     make:n=>({id:uid(), name:n}),
     set:(d,n)=>{ d.name=n; for(const e of S.entries) if(e.type==='deposit' && e.owner===d.id) e.whoName=n; },
@@ -1525,6 +1551,99 @@ function openSmsPaste(){
   });
 }
 
+
+/* ═════════ 💰 예상 수입 (육아휴직 동안 달마다 들어올 돈 합계) ═════════ */
+let incPastOpen = false; const incOpen = {};
+const incItems = () => S.income.items;
+const incItem = id => incItems().find(x=>x.id===id);
+function incTotal(m){ const r = S.income.months[m]; if(!r) return 0; let t = 0; for(const id in r.v) t += Number(r.v[id])||0; return t; }
+function incGot(m){ const r = S.income.months[m]; if(!r) return 0; let t = 0; for(const id in r.v) if(r.got && r.got[id]) t += Number(r.v[id])||0; return t; }
+const ymLabel = m => `${m.slice(0,4)}년 ${Number(m.slice(5))}월`;
+function incRows(m){
+  const r = S.income.months[m];
+  const ids = Object.keys(r.v).filter(id=>Number(r.v[id])>0);
+  const order = incItems().map(x=>x.id);
+  ids.sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99));
+  return ids.map(id=>{ const it = incItem(id) || {name:'(지운 항목)', icon:'❔'}; const got = r.got && r.got[id];
+    return `<div class="incrow"><button class="gotbtn ${got?'on':''}" data-got="${m}|${esc(id)}" aria-label="받았어요">${got?'✓':''}</button>
+      <span class="nm">${esc(it.icon)} ${esc(it.name)}</span><b class="${got?'':'plan'}">${won(r.v[id])}</b></div>`; }).join('');
+}
+function incMonthCard(m, cur){
+  const r = S.income.months[m], t = incTotal(m), g = incGot(m), open = cur || incOpen[m];
+  return `<div class="card incm ${cur?'cur':''}">
+    <button class="inchead" data-incopen="${m}"><span><b>${ymLabel(m)}</b>${cur?' <span class="tag liv">이번 달</span>':''}${r.note?`<small>${esc(r.note)}</small>`:''}</span>
+      <span class="inct"><b>${won(t)}원</b>${g&&g<t?`<small>받음 ${won(g)}</small>`:g&&g>=t?'<small class="done">다 받았어요 ✓</small>':''}</span></button>
+    ${open ? `<div class="incbody">${incRows(m) || '<div class="empty" style="padding:8px 0">금액이 없어요</div>'}<button class="morebtn" data-incedit="${m}">✏️ 이 달 고치기</button></div>` : ''}
+  </div>`;
+}
+function renderIncome(){
+  const tm = thisMonth();
+  const months = Object.keys(S.income.months).sort();
+  const past = months.filter(m=>m<tm), future = months.filter(m=>m>=tm);
+  const cur = S.income.months[tm];
+  const left = future.reduce((a,m)=>a+incTotal(m),0);
+  const pastSum = past.reduce((a,m)=>a+incTotal(m),0);
+  const unchecked = past.filter(m=>incGot(m) < incTotal(m)).length;
+  return `
+  <div class="card">
+    <h2>${Number(tm.slice(5))}월 예상 수입</h2>
+    ${cur ? `<div class="big dep">${won(incTotal(tm))}원</div>
+      <div class="subline">${incGot(tm) ? `받음 <b class="dep">${won(incGot(tm))}원</b> · 아직 ${won(incTotal(tm)-incGot(tm))}원` : '항목 옆 동그라미를 누르면 받았다고 표시돼요'}</div>`
+          : `<div class="subline" style="margin:4px 0 8px">이번 달은 아직 입력하지 않았어요.</div><button class="addbtn dep" data-incedit="${tm}" style="width:100%">+ ${Number(tm.slice(5))}월 입력하기</button>`}
+    ${future.length ? `<div class="sum2" style="margin-top:12px"><div><span>이번 달부터 남은 합계</span><b class="dep">${won(left)}</b></div><div><span>입력한 달</span><b>${future.length}개월</b></div></div>` : ''}
+  </div>
+  ${past.length ? `<button class="statsbar" data-incpast="1"><span>지난 ${past.length}개월 · ${won(pastSum)}원${unchecked?` <small style="color:var(--exp);font-weight:600">· 체크 안 한 달 ${unchecked}</small>`:''}</span><span class="tog">${incPastOpen?'접기 ▴':'보기 ▾'}</span></button>` : ''}
+  ${incPastOpen ? past.map(m=>incMonthCard(m,false)).join('') : ''}
+  ${future.map(m=>incMonthCard(m, m===tm)).join('')}
+  ${months.length ? '' : '<div class="card"><div class="empty">육아휴직 동안 달마다 들어올 돈(육아휴직 급여, 부모급여, 아동수당 등)을 입력하면<br>달별 합계를 한눈에 볼 수 있어요.</div></div>'}
+  <button class="addbtn dep" data-incedit="new" style="width:100%;margin-top:4px">+ 달 추가</button>
+  <div class="hint" style="text-align:center;margin-top:8px">항목 이름은 설정 → 예상 수입 항목에서 바꿀 수 있어요.</div>`;
+}
+function openIncomeMonth(m0){
+  const months = Object.keys(S.income.months).sort();
+  const isNew = m0==='new' || !S.income.months[m0];
+  let m = m0==='new' ? (months.length ? addMonth(months[months.length-1],1) : thisMonth()) : m0;
+  // 새 달이면 바로 전 달 금액을 미리 채워요
+  const prevM = months.filter(x=>x<m).pop();
+  const src = isNew ? (prevM ? S.income.months[prevM] : null) : S.income.months[m];
+  const st = {v:{...(src?src.v:{})}, got: isNew ? {} : {...(src.got||{})}, note: isNew ? '' : (src.note||'')};
+  const items = incItems().filter(x=>!x.hidden || Number(st.v[x.id])>0);
+  openModal(`
+    <div class="formtop"><h3>💰 ${isNew?'달 추가':'예상 수입 고치기'}</h3><button type="button" class="xbtn" id="iX" aria-label="닫기">✕</button></div>
+    <label class="f" style="margin-top:0">어느 달인가요?</label>
+    <input type="month" id="iMonth" class="inp" value="${m}">
+    ${isNew && prevM ? `<div class="hint">${ymLabel(prevM)} 금액을 미리 채워 뒀어요. 바뀐 것만 고치세요.</div>` : ''}
+    <label class="f">항목별 금액 <small style="font-weight:400">(받았으면 오른쪽 ✓)</small></label>
+    ${items.map(x=>`<div class="incin"><span class="nm">${esc(x.icon)} ${esc(x.name)}</span>
+      <input class="inp amtin" inputmode="numeric" data-id="${esc(x.id)}" placeholder="0" value="${Number(st.v[x.id])>0?won(st.v[x.id]):''}">
+      <button type="button" class="gotbtn ${st.got[x.id]?'on':''}" data-tg="${esc(x.id)}" aria-label="받았어요">${st.got[x.id]?'✓':''}</button></div>`).join('')}
+    <label class="f">비고 (선택)</label>
+    <input id="iNote" class="inp" maxlength="60" placeholder="예: 8/11 육아휴직 시작" value="${esc(st.note)}">
+    <div class="btns sticky" style="flex-wrap:wrap"><div style="width:100%;display:flex;justify-content:space-between;font-weight:700;margin-bottom:2px"><span>합계</span><span class="dep" id="iSum">0원</span></div>
+      ${isNew?'':'<button class="btn del" id="iDel">삭제</button>'}<button class="btn" id="iCancel">취소</button><button class="btn pri" id="iSave" style="background:var(--dep)">저장</button></div>
+  `, s=>{
+    const val = inp => Number(inp.value.replace(/[^0-9]/g,''))||0;
+    const sumUp = () => { let t = 0; s.querySelectorAll('.amtin').forEach(i=>t += val(i)); s.querySelector('#iSum').textContent = won(t)+'원'; };
+    s.querySelectorAll('.amtin').forEach(inp=>inp.addEventListener('input', ()=>{ const n = inp.value.replace(/[^0-9]/g,'').slice(0,11); inp.value = n ? Number(n).toLocaleString('ko-KR') : ''; sumUp(); }));
+    s.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{ const id = b.dataset.tg; st.got[id] = !st.got[id]; b.classList.toggle('on', st.got[id]); b.textContent = st.got[id]?'✓':''; });
+    sumUp();
+    s.querySelector('#iX').onclick = s.querySelector('#iCancel').onclick = ()=>closeModal();
+    if(!isNew) s.querySelector('#iDel').onclick = ()=>swapModal(()=>confirmBox(`${ymLabel(m)} 예상 수입을 지울까요?`,'삭제',()=>{ delete S.income.months[m]; save(); render(); toast('지웠어요'); }));
+    s.querySelector('#iSave').onclick = ()=>{
+      const nm = s.querySelector('#iMonth').value;
+      if(!/^\d{4}-\d{2}$/.test(nm)) return toast('달을 골라 주세요');
+      if(nm!==m && S.income.months[nm]) return toast(`${ymLabel(nm)}은 이미 있어요. 그 달을 눌러 고쳐 주세요`);
+      const v = {}, got = {};
+      s.querySelectorAll('.amtin').forEach(i=>{ const n = val(i); if(n>0){ v[i.dataset.id] = n; if(st.got[i.dataset.id]) got[i.dataset.id] = true; } });
+      // 목록에 안 보이는(숨긴) 항목 금액은 그대로 둬요
+      if(!isNew) for(const id in (S.income.months[m].v||{})) if(!items.some(x=>x.id===id)){ v[id] = S.income.months[m].v[id]; if(S.income.months[m].got&&S.income.months[m].got[id]) got[id] = true; }
+      if(!isNew && nm!==m) delete S.income.months[m];
+      S.income.months[nm] = {v, got, note: s.querySelector('#iNote').value.trim()};
+      save(); closeModal(); render(); toast(`${ymLabel(nm)} ${won(Object.values(v).reduce((a,b)=>a+b,0))}원 저장했어요`);
+    };
+  });
+}
+
 /* ---------- 이벤트 ---------- */
 document.querySelector('nav.tabs').addEventListener('click', e=>{
   const b = e.target.closest('button'); if(!b) return;
@@ -1539,6 +1658,10 @@ $('#view').addEventListener('click', e=>{
   if(e.target.closest('[data-catall]')){ catAll = !catAll; render(); return; }
   if(e.target.closest('[data-stats]')){ statsOpen = !statsOpen; render(); return; }
   if(e.target.closest('[data-clearfilt]')){ fCat=''; fOwner=''; q=''; render(); return; }
+  const ie = e.target.closest('[data-incedit]'); if(ie){ openIncomeMonth(ie.dataset.incedit); return; }
+  const io = e.target.closest('[data-incopen]'); if(io){ const m = io.dataset.incopen; if(m!==thisMonth()){ incOpen[m] = !incOpen[m]; render(); } return; }
+  if(e.target.closest('[data-incpast]')){ incPastOpen = !incPastOpen; render(); return; }
+  const gb = e.target.closest('[data-got]'); if(gb){ const [m,id] = gb.dataset.got.split('|'); const r = S.income.months[m]; if(r){ r.got = r.got||{}; if(r.got[id]) delete r.got[id]; else r.got[id] = true; save(); render(); } return; }
   const hv = e.target.closest('[data-hv]'); if(hv){ homeView = hv.dataset.hv; render(); window.scrollTo(0,0); return; }
   const so = e.target.closest('[data-sown]'); if(so){ sumOwner = so.dataset.sown; render(); return; }
   const t = e.target.closest('[data-edit],[data-fown],[data-fcat],[data-rec],[data-list],[data-rename],[data-act],[data-new]');
