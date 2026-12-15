@@ -253,6 +253,19 @@ label.f{margin:12px 0 6px}
 .incin{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .incin .nm{flex:1;min-width:0;font-size:14px;font-weight:600}
 .incin .amtin{width:44%;flex:none;text-align:right;padding:9px 10px}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.inctbl{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+.inctbl th,.inctbl td{padding:8px 9px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--line)}
+.inctbl thead th{font-size:11.5px;color:var(--sub);font-weight:700;text-align:center;line-height:1.3;vertical-align:bottom}
+.inctbl th:first-child{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;padding-left:14px;font-weight:700;box-shadow:1px 0 0 var(--line)}
+.inctbl tbody tr{cursor:pointer}
+.inctbl tr.past td,.inctbl tr.past th{color:var(--faint)}
+.inctbl tr.cur th,.inctbl tr.cur td{background:#e8f0f9}
+.inctbl tr td.got{color:var(--dep);font-weight:700}
+.inctbl .tot{font-weight:800;color:var(--ink);background:#f7f5f0;box-shadow:1px 0 0 var(--line)}
+.inctbl thead th.tot{color:var(--ink)}
+.inctbl td:last-child{padding-right:14px}
+.inctbl tfoot th,.inctbl tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink);background:var(--bg)}
 .sectitle{font-size:13px;color:var(--sub);font-weight:700;margin:18px 4px 4px}
 </style>
 </head>
@@ -277,7 +290,7 @@ label.f{margin:12px 0 6px}
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.15';
+const APP_VERSION = '2026.12.15b';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -1553,7 +1566,28 @@ function openSmsPaste(){
 
 
 /* ═════════ 💰 예상 수입 (육아휴직 동안 달마다 들어올 돈 합계) ═════════ */
-let incPastOpen = false; const incOpen = {};
+let incPastOpen = false, incView = 'month'; const incOpen = {};
+const manWon = n => n % 10000 === 0 ? (n/10000).toLocaleString('ko-KR') + '만' : won(n);
+function renderIncomeTable(){
+  const months = Object.keys(S.income.months).sort(), tm = thisMonth();
+  if(!months.length) return '<div class="card"><div class="empty">아직 입력한 달이 없어요.</div></div>';
+  // 한 번이라도 금액이 있는 항목만 칸으로 (항목 순서대로)
+  const used = new Set(); months.forEach(m=>{ for(const id in S.income.months[m].v) if(Number(S.income.months[m].v[id])>0) used.add(id); });
+  const cols = incItems().filter(x=>used.has(x.id)).concat([...used].filter(id=>!incItem(id)).map(id=>({id, name:'(지운 항목)', icon:'❔'})));
+  const colSum = {}; let grand = 0;
+  const rows = months.map(m=>{ const r = S.income.months[m], t = incTotal(m); grand += t;
+    let yr = m.slice(2,4), mo = Number(m.slice(5));
+    return `<tr class="${m===tm?'cur':''} ${m<tm?'past':''}" data-incedit="${m}"><th>${yr}.${String(mo).padStart(2,'0')}</th><td class="tot">${manWon(t)}</td>${cols.map(c=>{ const v = Number(r.v[c.id])||0; colSum[c.id] = (colSum[c.id]||0) + v;
+      return `<td class="${r.got&&r.got[c.id]?'got':''}">${v?manWon(v):''}</td>`; }).join('')}</tr>`; }).join('');
+  return `<div class="card" style="padding:10px 0 6px">
+    <div class="tblwrap"><table class="inctbl">
+      <thead><tr><th>월</th><th class="tot">합계</th>${cols.map(c=>`<th>${esc(c.icon)}<br>${esc(c.name)}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><th>총합</th><td class="tot">${manWon(grand)}</td>${cols.map(c=>`<td>${manWon(colSum[c.id]||0)}</td>`).join('')}</tr></tfoot>
+    </table></div>
+    <div class="hint" style="padding:6px 14px 0">옆으로 밀어서 보세요 · 만 = 10,000원 · <span style="color:var(--dep);font-weight:700">파란 숫자</span>는 받은 돈 · 줄을 누르면 고칠 수 있어요</div>
+  </div>`;
+}
 const incItems = () => S.income.items;
 const incItem = id => incItems().find(x=>x.id===id);
 function incTotal(m){ const r = S.income.months[m]; if(!r) return 0; let t = 0; for(const id in r.v) t += Number(r.v[id])||0; return t; }
@@ -1577,6 +1611,10 @@ function incMonthCard(m, cur){
   </div>`;
 }
 function renderIncome(){
+  const seg = `<div class="seg homeseg"><button data-incv="month" class="${incView==='month'?'on':''}">월별</button><button data-incv="table" class="${incView==='table'?'on':''}">표</button></div>`;
+  return seg + (incView==='table' ? renderIncomeTable() + `<button class="addbtn dep" data-incedit="new" style="width:100%;margin-top:4px">+ 달 추가</button>` : renderIncomeMonths());
+}
+function renderIncomeMonths(){
   const tm = thisMonth();
   const months = Object.keys(S.income.months).sort();
   const past = months.filter(m=>m<tm), future = months.filter(m=>m>=tm);
@@ -1658,6 +1696,7 @@ $('#view').addEventListener('click', e=>{
   if(e.target.closest('[data-catall]')){ catAll = !catAll; render(); return; }
   if(e.target.closest('[data-stats]')){ statsOpen = !statsOpen; render(); return; }
   if(e.target.closest('[data-clearfilt]')){ fCat=''; fOwner=''; q=''; render(); return; }
+  const iv = e.target.closest('[data-incv]'); if(iv){ incView = iv.dataset.incv; render(); return; }
   const ie = e.target.closest('[data-incedit]'); if(ie){ openIncomeMonth(ie.dataset.incedit); return; }
   const io = e.target.closest('[data-incopen]'); if(io){ const m = io.dataset.incopen; if(m!==thisMonth()){ incOpen[m] = !incOpen[m]; render(); } return; }
   if(e.target.closest('[data-incpast]')){ incPastOpen = !incPastOpen; render(); return; }
