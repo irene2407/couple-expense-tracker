@@ -309,7 +309,7 @@ label.f{margin:12px 0 6px}
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.26';
+const APP_VERSION = '2026.12.26b';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -341,7 +341,7 @@ function freshState(){
   return {
     names:{a:'남편', b:'아내', c:'아기'},
     cats:{
-      v:2,
+      v:3,
       expense: EXP_CATS_DEFAULT.map(c=>[c[0], c[1], [...c[2]]]),
       invest:[['주식','📈'],['ISA·연금저축','🧓'],['적금·예금','🐷'],['아기 통장','🍼'],['기타','📦']]
     },
@@ -387,7 +387,7 @@ function fill(){
 function migrateCats(){
   const C = S.cats; let changed = false;
   if(!Array.isArray(C.expense)) C.expense = [];
-  if(C.v !== 2){
+  if(!(C.v >= 2)){
     const out = EXP_CATS_DEFAULT.map(c=>[c[0], c[1], [...c[2]]]);
     const known = n => CAT_LEGACY[n] || out.some(x=>x[0]===n || x[2].includes(n));
     for(const c of C.expense) if(c && c[0] && !known(c[0])){
@@ -396,12 +396,25 @@ function migrateCats(){
     }
     C.expense = out; C.v = 2; S.setAt.cats = (S.setAt.cats||0) + 1; changed = true;
   }
+  // 직접 만들어 둔 '식비(배달)' 같은 카테고리 → 식비 › 배달 로 합치기 (2026.12.26b)
+  if(C.v < 3){
+    const top = n => C.expense.find(c=>c[0]===n);
+    C.expense = C.expense.filter(c=>{
+      const m = /^(.+?)\s*[\(（](.+?)[\)）]$/.exec(c[0]||''); const t = m && top(m[1].trim());
+      if(!t || t===c) return true;
+      if(!Array.isArray(t[2])) t[2] = [];
+      if(!t[2].includes(m[2].trim())) t[2].push(m[2].trim());
+      return false;
+    });
+    C.v = 3; S.setAt.cats = (S.setAt.cats||0) + 1; changed = true;
+  }
   const tops = new Set(C.expense.map(c=>c[0])), subTop = {};
   for(const c of C.expense) for(const sb of (c[2]||[])) if(!(sb in subTop)) subTop[sb] = c[0];
   for(const x of [...S.entries, ...S.recurring]){
     if(x.type!=='expense' || !x.cat || tops.has(x.cat)) continue;
     const L = CAT_LEGACY[x.cat];
-    const to = L && tops.has(L[0]) ? L : subTop[x.cat] ? [subTop[x.cat], x.cat] : null;
+    const pm = /^(.+?)\s*[\(（](.+?)[\)）]$/.exec(x.cat);
+    const to = L && tops.has(L[0]) ? L : pm && tops.has(pm[1].trim()) ? [pm[1].trim(), pm[2].trim()] : subTop[x.cat] ? [subTop[x.cat], x.cat] : null;
     if(to){ x.cat = to[0]; x.sub = to[1]; x.updatedAt = (x.updatedAt||0) + 1; changed = true; }
   }
   return changed;
