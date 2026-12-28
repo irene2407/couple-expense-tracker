@@ -325,7 +325,7 @@ label.f{margin:12px 0 6px}
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.28c';
+const APP_VERSION = '2026.12.28d';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -852,9 +852,11 @@ function openColor(o){
 }
 
 /* 요약 ↔ 내역 바꾸기 (버튼·스와이프 공통). 방향이 있으면 옆으로 살짝 밀려 들어와요 */
+const sumScroll = {y:0};   // 요약 화면에서 보던 위치 (내역 갔다 돌아오면 그 자리로)
 function setHomeView(v, dir){
   if(v===homeView) return;
-  homeView = v; render(); window.scrollTo(0,0);
+  if(homeView==='sum') sumScroll.y = window.scrollY;
+  homeView = v; render(); window.scrollTo(0, v==='sum' ? sumScroll.y : 0);
   if(dir){ const el = document.getElementById('view'); el.classList.remove('slide-l','slide-r'); void el.offsetWidth; el.classList.add(dir>0?'slide-l':'slide-r'); }
 }
 // 지출 탭에서 옆으로 밀기: 왼쪽 → 내역, 오른쪽 → 요약 (화면 가장자리에서 시작하면 아이폰 '뒤로 가기'라 무시)
@@ -1942,7 +1944,7 @@ function openIncomeMonth(m0){
 /* ---------- 이벤트 ---------- */
 document.querySelector('nav.tabs').addEventListener('click', e=>{
   const b = e.target.closest('button'); if(!b) return;
-  tab = b.dataset.tab; fCat = ''; fSub = ''; fOwner = ''; q = ''; render(); window.scrollTo(0,0);   // 다른 탭에 다녀오면 걸러 보기 풀기
+  tab = b.dataset.tab; sumScroll.y = 0; fCat = ''; fSub = ''; fOwner = ''; q = ''; render(); window.scrollTo(0,0);   // 다른 탭에 다녀오면 걸러 보기 풀기
 });
 $('#prevM').onclick = ()=>{ curM = addMonth(curM,-1); render(); };
 $('#nextM').onclick = ()=>{ curM = addMonth(curM,1); render(); };
@@ -1967,7 +1969,7 @@ $('#view').addEventListener('click', e=>{
   if(d.edit) openEntry(d.edit);
   else if(d.new) openEntry(null, d.new);
   else if(d.fown!==undefined){ fOwner=d.fown; render(); }
-  else if(d.fcat!==undefined){ fCat = d.fcat; fSub = d.fsub||''; fOwner = sumOwner; q = ''; homeView = 'list'; render(); window.scrollTo(0,0); }   // 요약에서 카테고리 → 내역으로
+  else if(d.fcat!==undefined){ if(homeView==='sum') sumScroll.y = window.scrollY; fCat = d.fcat; fSub = d.fsub||''; fOwner = sumOwner; q = ''; homeView = 'list'; render(); window.scrollTo(0,0); }   // 요약에서 카테고리 → 내역으로
   else if(d.rec) d.rec.startsWith('new') ? openRec(null, d.rec.slice(4)) : openRec(d.rec);
   else if(d.list) openList(d.list);
   else if(d.rename) openRename(d.rename);
