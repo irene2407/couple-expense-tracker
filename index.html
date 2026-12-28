@@ -310,8 +310,8 @@ label.f{margin:12px 0 6px}
 :root{--bg:#fff8e8;--card:#fff;--ink:#222;--sub:#5b5650;--faint:#8f8a83;--line:#ece4d3;--pri:#ff6fae;--pri-soft:#ffe1ef;
   --exp:#ff4f5e;--dep:#2f6bff;--inv:#7b55e0;--r:20px;--bd:2.5px solid #222;--sh:4px 4px 0 #222;--mint:#7ee0c3;--yel:#ffd84d;--sky:#cfe6ff;--lav:#e3d9ff}
 html,body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.2px}
-header h1,.card h2,.big,.sum2 b,.sum3 b,.catrow .nm,.catrow .v,.seg button,nav.tabs button,.chip,.statsbar>span,.sheet h3,.amtbox input,.amtbox span,
-.catgrid button,.addbtn,.btns button,#fab,.sectitle,.dayhead,.subrow .nm,.subrow .v,.cmprow .nm,.cmprow .d,.incm .inct,.inctbl th,.filterbar b,.row .amt{
+header h1,.card h2,.catrow .nm,.seg button,nav.tabs button,.chip,.statsbar>span,.sheet h3,.amtbox span,
+.catgrid button,.addbtn,.btns button,#fab,.sectitle,.dayhead,.subrow .nm,.cmprow .nm,.inctbl th,.filterbar b{
   font-family:Jua,"Pretendard Variable",Pretendard,sans-serif;font-weight:400!important;font-synthesis:none}
 header{background:var(--bg)}
 header h1{font-size:20px}
@@ -521,6 +521,28 @@ label.f{margin:8px 0 4px}
 .empty{padding:12px 0}
 .smsgrid select,.smsgrid input{border:1.5px solid #ece4d3}
 .sum2 div,.sum3 div{border:0}
+
+/* ===== 다듬기 (2026.12.28h): 숫자 글꼴 · 사람 색 대비 · 아래 탭 알약 · + 버튼 ===== */
+.big,.sum2 b,.sum3 b,.catrow .v,.subrow .v,.cmprow .d,.row .amt,.amtbox input,.incm .inct,.grid-auto b,.legend b,.inctbl td{
+  font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif!important;font-variant-numeric:tabular-nums;font-synthesis:weight}
+.big{font-weight:800!important;letter-spacing:-.8px}
+.sum2 b,.sum3 b,.catrow .v,.subrow .v,.cmprow .d,.row .amt,.incm .inct,.grid-auto b{font-weight:700!important}
+.amtbox input{font-weight:800!important;letter-spacing:-.5px}
+.ownbar{background:rgba(255,255,255,.85)!important;padding:2px;border-radius:99px;height:14px!important;gap:2px}
+.ownbar i,.ownbar i:first-child,.ownbar i:last-child,.ownbar i:only-child{border-radius:99px;box-shadow:none}
+.legend span::before{width:10px;height:10px;border-radius:50%}
+nav.tabs{max-width:560px;margin:0 auto}
+nav.tabs button,nav.tabs button.on{background:none}
+nav.tabs button .e{padding:2px 18px;border-radius:99px;line-height:1.3}
+nav.tabs button.on .e{background:#ffe1ef}
+#fab{width:48px;height:48px;font-size:26px;right:14px}
+.row .amt{padding-right:2px}
+/* 여백 살짝 되돌리기 (2026.12.28h, 사용자 지정 값) */
+main{padding:0 12px calc(env(safe-area-inset-bottom) + 96px)}
+.card{padding:13px 14px}
+.catrow{padding:5px 0;gap:3px 10px}
+.row{padding:9px 0}
+.morebtn{background:none;padding:4px 0 0;margin-top:2px;font-size:13px;color:var(--faint);border-radius:0}
 </style>
 </head>
 <body>
@@ -544,7 +566,7 @@ label.f{margin:8px 0 4px}
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.28g';
+const APP_VERSION = '2026.12.28h';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -716,6 +738,16 @@ const ownerName = o => o==='joint' ? '공동' : (S.names[o] || o);
 const depositor = id => S.depositors.find(d=>d.id===id);
 const whoName = e => e.type==='deposit' ? ((depositor(e.owner)||{}).name || e.whoName || '기타') : ownerName(e.owner);
 const whoCls = e => e.type==='deposit' ? 'dep' : e.owner;
+const CAT_BG = {'식비':'#ffe1ef','육아':'#d9f2ff','생활':'#dff7e9','주거·통신':'#fff1b8','교통':'#dcf3f0','의료':'#fde2e4',
+  '쇼핑·미용':'#f9e1fb','여가':'#e3d9ff','경조사·선물':'#ffe6d1','금융':'#e2eaf6','용돈':'#f6ecd0','기타':'#f1ece2'};
+const BG_POOL = ['#ffe1ef','#d9f2ff','#dff7e9','#fff1b8','#e3d9ff','#ffe6d1','#dcf3f0','#f9e1fb'];
+// 카테고리 아이콘 바탕색: 기본 카테고리는 정해진 색, 직접 만든 건 이름으로 늘 같은 색
+function catBg(type, cat){
+  if(type==='deposit') return '#e2eaf6';
+  if(type==='expense' && CAT_BG[cat]) return CAT_BG[cat];
+  let h = 0; for(const ch of String(cat||'')) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  return BG_POOL[h % BG_POOL.length];
+}
 const catIcon = (type,cat) => type==='deposit' ? '🏦' : esc(((S.cats[type]||[]).find(c=>c[0]===cat)||[,'📦'])[1]);
 const method = id => S.methods.find(m=>m.id===id);
 const subsOf = cat => ((S.cats.expense.find(c=>c[0]===cat)||[])[2]) || [];
@@ -806,7 +838,7 @@ function entryRow(e, withDate){
   if(e.type==='expense'){ if(e.memo) sub.push(esc(catLabel(e))); else if(e.sub) sub.push(esc(e.cat)); const m = method(e.method); if(m) sub.push(esc(m.name)); }
   else if(e.type==='invest'){ if(e.memo) sub.push(esc(e.cat)); }
   return `<div class="row" data-edit="${esc(e.id)}">
-    <div class="ico">${catIcon(e.type,e.cat)}</div>
+    <div class="ico" style="background:${catBg(e.type,e.cat)}">${catIcon(e.type,e.cat)}</div>
     <div class="mid"><b>${esc(title)}</b>
       <span><span class="tag ${whoCls(e)}">${esc(whoName(e))}</span>${e.recId?'<span class="tag auto">매달</span>':''}${sub.join(' · ')}</span></div>
     <div class="amt ${T.cls}">${T.sign}${won(e.amount)}원</div>
@@ -827,7 +859,7 @@ function catRows(list, type, total, cls='', clickable, limit){
     const canOpen = subs.some(x=>x[0]!=='');   // 소분류를 고른 기록이 있으면 펼치기, 없으면 바로 내역으로
     const open = canOpen && catOpen[cat];
     const act = !clickable ? '' : canOpen ? `data-copen="${esc(cat)}"` : `data-fcat="${esc(cat)}"`;
-    return `<div class="catrow ${cls} ${state} ${open?'open':''}" ${act}><span style="font-size:18px">${catIcon(type,cat)}</span>
+    return `<div class="catrow ${cls} ${state} ${open?'open':''}" ${act}><span style="font-size:18px;background:${catBg(type,cat)}">${catIcon(type,cat)}</span>
       <span class="nm">${esc(cat)}${canOpen?`<i class="tog">${open?'▴':'▾'}</i>`:''}</span><span class="v">${won(v)}원<small>${pct(v,total)}</small></span>
       <div class="bar"><i style="width:${p}%"></i></div></div>
       ${open ? `<div class="subrows">${subs.map(([sb,sv])=>`<button class="subrow" data-fcat="${esc(cat)}" data-fsub="${sb?esc(sb):'-'}">
@@ -839,8 +871,8 @@ function catRows(list, type, total, cls='', clickable, limit){
 function ownerBar(byOwner, total){
   const t = total || 1;
   // 금액이 있는 사람은 아무리 작아도 막대에서 보이게 (최소 8px), 사람 사이엔 얇은 흰 틈
-  return `<div class="bar ownbar" style="height:14px">${OWNERS.filter(o=>byOwner[o]>0).map(o=>`<i style="flex:${byOwner[o]/t} 1 0;min-width:8px;background:var(--${o})"></i>`).join('')}</div>
-    <div class="legend">${OWNERS.map(o=>`<span style="--lc:var(--${o})">${esc(ownerName(o))} <b>${won(byOwner[o]||0)}</b></span>`).join('')}</div>`;
+  return `<div class="bar ownbar" style="height:14px">${OWNERS.filter(o=>byOwner[o]>0).map(o=>`<i style="flex:${byOwner[o]/t} 1 0;min-width:8px;background:var(--${o}-line)"></i>`).join('')}</div>
+    <div class="legend">${OWNERS.map(o=>`<span style="--lc:var(--${o}-line)">${esc(ownerName(o))} <b>${won(byOwner[o]||0)}</b></span>`).join('')}</div>`;
 }
 const chipBtn = (attr, v, cur, l) => `<button class="chip ${cur===v?'on':''}" data-${attr}="${esc(v)}">${esc(l)}</button>`;
 
