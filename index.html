@@ -64,6 +64,11 @@ main{padding:4px 14px calc(env(safe-area-inset-bottom) + 150px);max-width:560px;
 .tag.liv{background:#dcebf7;color:var(--dep)}
 .bar{height:10px;border-radius:99px;background:var(--bg);overflow:hidden;display:flex}
 .bar i{display:block;height:100%}
+.ownbar{gap:1px;background:none}
+.ownbar i{border-radius:3px}
+.ownbar i:first-child{border-radius:99px 3px 3px 99px}
+.ownbar i:last-child{border-radius:3px 99px 99px 3px}
+.ownbar i:only-child{border-radius:99px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}
 .legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:var(--lc)}
 .catrow{display:grid;grid-template-columns:26px 1fr auto;gap:4px 8px;align-items:center;padding:7px 0}
@@ -309,7 +314,7 @@ label.f{margin:12px 0 6px}
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.26b';
+const APP_VERSION = '2026.12.28';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -577,7 +582,8 @@ function catRows(list, type, total, cls='', clickable, limit){
 }
 function ownerBar(byOwner, total){
   const t = total || 1;
-  return `<div class="bar" style="height:14px">${OWNERS.map(o=>`<i style="width:${(byOwner[o]||0)/t*100}%;background:var(--${o})"></i>`).join('')}</div>
+  // 금액이 있는 사람은 아무리 작아도 막대에서 보이게 (최소 8px), 사람 사이엔 얇은 흰 틈
+  return `<div class="bar ownbar" style="height:14px">${OWNERS.filter(o=>byOwner[o]>0).map(o=>`<i style="flex:${byOwner[o]/t} 1 0;min-width:8px;background:var(--${o})"></i>`).join('')}</div>
     <div class="legend">${OWNERS.map(o=>`<span style="--lc:var(--${o})">${esc(ownerName(o))} <b>${won(byOwner[o]||0)}</b></span>`).join('')}</div>`;
 }
 const chipBtn = (attr, v, cur, l) => `<button class="chip ${cur===v?'on':''}" data-${attr}="${esc(v)}">${esc(l)}</button>`;
