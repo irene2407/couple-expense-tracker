@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2f7d6d">
+<meta name="theme-color" content="#fff8e8">
 <title>우리집 가계부</title>
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,6 +11,9 @@
 <meta name="apple-mobile-web-app-title" content="가계부">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <link rel="icon" href="favicon.ico?v=1">
 <style>
@@ -302,6 +305,103 @@ label.f{margin:12px 0 6px}
 .inctbl td:last-child{padding-right:14px}
 .inctbl tfoot th,.inctbl tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink);background:var(--bg)}
 .sectitle{font-size:13px;color:var(--sub);font-weight:700;margin:18px 4px 4px}
+
+/* ===== 🎨 스티커 아기자기 테마 (2026.12.28f) — 굵은 검정 테두리 + 쨍한 파스텔 + 주아/프리텐다드 ===== */
+:root{--bg:#fff8e8;--card:#fff;--ink:#222;--sub:#5b5650;--faint:#8f8a83;--line:#ece4d3;--pri:#ff6fae;--pri-soft:#ffe1ef;
+  --exp:#ff4f5e;--dep:#2f6bff;--inv:#7b55e0;--r:20px;--bd:2.5px solid #222;--sh:4px 4px 0 #222;--mint:#7ee0c3;--yel:#ffd84d;--sky:#cfe6ff;--lav:#e3d9ff}
+html,body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.2px}
+header h1,.card h2,.big,.sum2 b,.sum3 b,.catrow .nm,.catrow .v,.seg button,nav.tabs button,.chip,.statsbar>span,.sheet h3,.amtbox input,.amtbox span,
+.catgrid button,.addbtn,.btns button,#fab,.sectitle,.dayhead,.subrow .nm,.subrow .v,.cmprow .nm,.cmprow .d,.incm .inct,.inctbl th,.filterbar b,.row .amt{
+  font-family:Jua,"Pretendard Variable",Pretendard,sans-serif;font-weight:400!important;font-synthesis:none}
+header{background:var(--bg)}
+header h1{font-size:20px}
+#monthLabel{font-family:Jua,sans-serif;font-weight:400;font-size:17px}
+.month button{color:#222}
+.card{border:var(--bd);border-radius:20px;box-shadow:var(--sh);padding:16px;margin-bottom:16px}
+.card h2{font-size:17px}
+.card.hero-y{background:var(--yel)}.card.hero-m{background:#c9f5e6}.card.hero-p{background:var(--lav)}.card.hero-b{background:var(--sky)}
+.card.hero h2 small,.card.hero .subline{color:#3a3530}
+.big{font-size:34px;letter-spacing:-.5px;color:#222!important}
+.sum2 div,.sum3 div,.grid-auto>div{background:#fff;border:2px solid #222;border-radius:14px}
+.card.hero .sum2 div{background:#fffdf3}
+.bar{border:2px solid #222;background:#fff;height:16px}
+.ownbar{gap:0;background:#fff;border:2px solid #222;height:18px!important;padding:0}
+.ownbar i,.ownbar i:first-child,.ownbar i:last-child,.ownbar i:only-child{border-radius:0;box-shadow:inset -1.5px 0 0 #222}
+.ownbar i:last-child{box-shadow:none}
+.legend b{font-weight:800}
+.seg{background:#fff;border:var(--bd);border-radius:16px;box-shadow:3px 3px 0 #222;padding:4px}
+.seg button{border-radius:11px;color:#6b655e;font-size:16px}
+.seg button.on{background:var(--pri);color:#222;box-shadow:none}
+.seg button.on.expense{background:#ffb3bb;color:#222}.seg button.on.deposit{background:var(--sky);color:#222}.seg button.on.invest{background:var(--lav);color:#222}
+.chip,.card .chip{background:#fff;border:2px solid #222;color:#222;font-size:15px;padding:6px 13px}
+.chip.on,.card .chip.on{background:var(--mint);color:#222;border-color:#222}
+.catrow{grid-template-columns:42px 1fr auto;gap:4px 10px;padding:7px 0}
+.catrow>span:first-child{width:42px;height:42px;border:2px solid #222;border-radius:14px;background:#ffe1ef;display:grid;place-items:center;grid-row:1/3;font-size:20px!important}
+.catrow:nth-of-type(4n+2)>span:first-child{background:#d9f2ff}.catrow:nth-of-type(4n+3)>span:first-child{background:#dff7e9}.catrow:nth-of-type(4n)>span:first-child{background:#fff1b8}
+.catrow .nm,.catrow .v{font-size:16px}
+.catrow .v small{font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:700}
+.catrow .bar{height:13px;grid-column:2/4}
+.catrow .bar i{background:var(--pri)}
+.catrow.inv .bar i{background:#a58cf0}
+.catrow.sel .nm{color:#d6337f}
+.subrows{background:#fffaf0;border:2px solid #222;border-radius:14px;margin:2px 0 8px 52px}
+.subrow{border-top:1.5px dashed #d8cdb8}
+.subrow .bar{height:9px;border-width:1.5px}
+.subrow .bar i{background:#ffa0c8;opacity:1}
+.subrow.all{color:#d6337f}
+.statsbar{background:var(--sky);border:var(--bd);border-radius:20px;box-shadow:var(--sh);font-size:16px}
+.row{border-top:1.5px dashed #e2d7c2}
+.row .ico{background:#fff1b8;border:2px solid #222;border-radius:12px}
+.row .amt{font-size:16px}
+.tag{border:1.5px solid #222}
+.dayhead{font-size:15px;color:#222}
+.addbtn{background:var(--mint);color:#222;border:2px solid #222;box-shadow:3px 3px 0 #222;font-family:Jua,sans-serif;font-size:16px}
+.addbtn.dep{background:var(--sky);color:#222}.addbtn.inv{background:var(--lav);color:#222}
+.addbtn:active,.btns button:active,#fab:active,.chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #222}
+.minibtn{background:#fff;border:2px solid #222;color:#222}
+nav.tabs{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);background:#fff;border:var(--bd);border-radius:22px;box-shadow:var(--sh);padding:0 2px}
+nav.tabs button{color:#222;border-radius:16px;margin:5px 2px;font-size:13px;padding:6px 0 5px}
+nav.tabs button .e{filter:none;opacity:.75}
+nav.tabs button.on{background:var(--mint);color:#222}
+nav.tabs button.on .e{opacity:1}
+#fab{background:var(--pri);color:#222;border:var(--bd);box-shadow:var(--sh);bottom:calc(env(safe-area-inset-bottom) + 92px);font-size:32px;line-height:1}
+#toast{background:#222;border-radius:14px;bottom:calc(env(safe-area-inset-bottom) + 160px)}
+main{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
+.dim{background:rgba(34,34,34,.45)}
+.sheet{border:var(--bd);border-bottom:0;border-radius:24px 24px 0 0;background:#fffdf7}
+.grab{background:#222;opacity:.25}
+.sheet h3{font-size:20px}
+.formtop .smsbtn{background:#fff;border:2px solid #222;color:#222}
+.xbtn{border:2px solid #222;background:#fff;color:#222}
+label.f{color:#222;font-weight:700}
+.amtbox{border-bottom:2.5px solid #222}
+.amtbox input{font-size:32px}
+.inp{border:2px solid #222;border-radius:14px}
+.inp:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.catgrid button,.methods button{background:#fff;border:2px solid #222;color:#222;border-radius:14px}
+.catgrid button.on{background:#ffe1ef;border-color:#222;box-shadow:3px 3px 0 #222}
+.methods button.on{background:var(--sky);border-color:#222;box-shadow:3px 3px 0 #222}
+.catgrid .subbox{background:#fff7d6;border:2px dashed #222}
+.catgrid .subbox .chip.on{background:var(--pri);border-color:#222;color:#222}
+.btns button{border:2px solid #222;border-radius:14px!important;box-shadow:3px 3px 0 #222;font-size:17px}
+.btns.sticky{background:#fffdf7}
+.smsitem{border:2px solid #222;border-radius:16px;background:#fff}
+.smsgrid select,.smsgrid input{border:2px solid #222}
+.filterbar{background:#fff1b8;border:2px solid #222;box-shadow:3px 3px 0 #222}
+.setrow{border-top:1.5px dashed #e2d7c2}
+.incm.cur{box-shadow:var(--sh);background:#fff}
+.inctbl th,.inctbl td{border-color:#e2d7c2}
+.inctbl tr.cur td,.inctbl tr.cur th{background:#fff1b8}
+.inctbl tfoot th,.inctbl tfoot td{border-top:2.5px solid #222}
+.trend .col i{background:#ffc2dc;border:2px solid #222;border-bottom:0}
+.trend .col.cur i{background:var(--pri)}
+.cmprow{border-top:1.5px dashed #e2d7c2}
+.gotbtn{border-width:2px}
+.owners button{background:#fff;border:2px solid #222;color:#222;font-family:Jua,sans-serif;font-weight:400;font-size:16px;border-radius:14px}
+.owners button.on.joint{background:var(--joint);border-color:#222;color:#222;box-shadow:3px 3px 0 #222}
+.owners button.on.a{background:var(--a);border-color:#222;color:#222;box-shadow:3px 3px 0 #222}
+.owners button.on.b{background:var(--b);border-color:#222;color:#222;box-shadow:3px 3px 0 #222}
+.owners button.on.c{background:var(--c);border-color:#222;color:#222;box-shadow:3px 3px 0 #222}
 </style>
 </head>
 <body>
@@ -325,7 +425,7 @@ label.f{margin:12px 0 6px}
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.28e';
+const APP_VERSION = '2026.12.28f';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -652,7 +752,7 @@ function renderSum(exp){
   const max = Math.max(1, ...mt.map(x=>x.v));
   const pending = curM===thisMonth() ? recPending(curM) : [];
   return `
-  <div class="card">
+  <div class="card hero hero-y">
     <h2>${Number(curM.slice(5))}월 총 사용금액 <small>${exp.length}건</small></h2>
     <div class="big exp">${won(total)}원</div>
     <div class="subline">${!prev ? (total ? '지난달 기록이 없어서 비교할 수 없어요' : '아직 기록이 없어요') : diff===0 ? '지난달과 똑같이 썼어요' : `지난달보다 <b class="${diff>0?'exp':'dep'}">${won(Math.abs(diff))}원 ${diff>0?'더':'덜'}</b> 썼어요`}</div>
@@ -739,7 +839,7 @@ function renderSave(){
   const invMonth = inMonth(curM,'invest').sort(sortDesc);
   const invByOwner = {}; for(const e of invAll) invByOwner[e.owner]=(invByOwner[e.owner]||0)+e.amount;
   return `
-  <div class="card">
+  <div class="card hero hero-m">
     <h2>🏦 생활비 통장 <small>${curM===thisMonth()?'오늘':monthLabel(curM)+' 말'} 기준</small></h2>
     ${bal===null
       ? `<div class="notice warn">통장 잔액을 계산하려면 지금 잔액을 한 번 알려주세요.<br><button class="linkbtn" data-act="living">시작 잔액 입력하기 →</button></div>`
@@ -750,7 +850,7 @@ function renderSave(){
     <div class="btnrow"><button class="addbtn dep" data-new="deposit">+ 생활비 입금</button></div>
   </div>
   ${deps.length?`<div class="sectitle">입금 내역</div><div class="card" style="padding:4px 16px">${deps.map(e=>entryRow(e,true)).join('')}</div>`:''}
-  <div class="card" style="margin-top:${deps.length?18:0}px">
+  <div class="card hero hero-p" style="margin-top:${deps.length?18:0}px">
     <h2>📈 투자 <small>넣은 돈 누적</small></h2>
     <div class="big inv">${won(invTotal)}원</div>
     <div class="subline">${monthLabel(curM)}에 <b class="inv">${won(sum(invMonth))}원</b> 넣었어요</div>
@@ -885,7 +985,7 @@ function render(){
   $('#monthLabel').innerHTML = esc(monthLabel(curM)) + (curM!==thisMonth() ? ' <small class="backnow">이번 달 ↩</small>' : '');
   $('#monthNav').classList.toggle('hidden', tab==='settings' || tab==='inc');
   $('#fab').classList.toggle('hidden', tab==='settings' || tab==='inc');
-  $('#fab').style.background = tab==='save' ? 'var(--dep)' : '';
+  $('#fab').style.background = tab==='save' ? 'var(--sky)' : '';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
   $('#view').innerHTML = ({home:renderHome, save:renderSave, inc:renderIncome, settings:renderSettings})[tab]();
 }
@@ -1882,7 +1982,7 @@ function renderIncomeMonths(){
   const pastSum = past.reduce((a,m)=>a+incTotal(m),0);
   const unchecked = past.filter(m=>incGot(m) < incTotal(m)).length;
   return `
-  <div class="card">
+  <div class="card hero hero-b">
     <h2>${Number(tm.slice(5))}월 예상 수입</h2>
     ${cur ? `<div class="big dep">${won(incTotal(tm))}원</div>
       <div class="subline">${incGot(tm) ? `받음 <b class="dep">${won(incGot(tm))}원</b> · 아직 ${won(incTotal(tm)-incGot(tm))}원` : '항목 옆 동그라미를 누르면 받았다고 표시돼요'}</div>`
