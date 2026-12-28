@@ -402,6 +402,125 @@ label.f{color:#222;font-weight:700}
 .owners button.on.a{background:var(--a);border-color:#222;color:#222;box-shadow:3px 3px 0 #222}
 .owners button.on.b{background:var(--b);border-color:#222;color:#222;box-shadow:3px 3px 0 #222}
 .owners button.on.c{background:var(--c);border-color:#222;color:#222;box-shadow:3px 3px 0 #222}
+
+/* ===== 🎨 차분 + 컴팩트 (2026.12.28g) — 사용자: 스티커는 '정신 사납다', '한눈에·여백 줄이기' → 검정 테두리·스티커 그림자 없애고 여백 전체 축소 ===== */
+:root{--bd:0;--sh:0 4px 14px rgba(120,90,40,.08)}
+.card{border:0;box-shadow:var(--sh);border-radius:22px}
+.card.hero-y{background:#fff0b3}.card.hero-m{background:#dcf7ec}.card.hero-p{background:#efe8ff}.card.hero-b{background:#e2f0ff}
+.sum2 div,.sum3 div,.grid-auto>div{border:0;background:rgba(255,255,255,.8)}
+.bar{border:0;background:#f3eee3;height:9px}
+.ownbar{border:0;height:12px!important;gap:2px;background:none}
+.ownbar i,.ownbar i:first-child,.ownbar i:last-child{box-shadow:none;border-radius:4px}
+.catrow>span:first-child{border:0;width:38px;height:38px;border-radius:13px}
+.catrow .bar{height:8px}
+.catrow .bar i{background:#ff8fc0}
+.chip,.card .chip{border:0;background:#f5efe3}
+.chip.on,.card .chip.on{background:#ff8fc0;color:#fff}
+.seg{border:0;box-shadow:none;background:#f3ecdd}
+.seg button.on{background:#fff;color:#e2448f;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.statsbar{border:0;box-shadow:var(--sh);background:#fff}
+nav.tabs{border:0;box-shadow:0 8px 24px rgba(120,90,40,.15)}
+nav.tabs button.on{background:#ffe1ef}
+#fab{border:0;box-shadow:0 8px 18px rgba(255,111,174,.4);color:#fff}
+.row .ico{border:0}
+.row{border-top:1px solid #f1ebde}
+.tag{border:0}
+.addbtn{border:0;box-shadow:none}
+.subrows{border:0;background:#fbf6ea}
+.subrow .bar{border:0}
+.subrow{border-top:1px solid #efe6d4}
+.catgrid button,.methods button,.owners button{border:2px solid transparent;background:#f7f2e8}
+.catgrid button.on,.methods button.on{border-color:#ff8fc0;background:#ffe9f3;box-shadow:none}
+.owners button.on.joint,.owners button.on.a,.owners button.on.b,.owners button.on.c{border-color:transparent;box-shadow:none}
+.inp{border:1.5px solid #ece4d3}
+.btns button{border:0;box-shadow:none}
+.sheet{border:0}
+.smsitem{border:1.5px solid #ece4d3}
+.minibtn,.xbtn,.formtop .smsbtn{border:0;background:#f5efe3}
+.catgrid .subbox{border:0;background:#fff4d6}
+.trend .col i{border:0}
+
+header{padding:calc(env(safe-area-inset-top) + 6px) 14px 4px}
+header h1{font-size:18px}
+main{padding:2px 12px calc(env(safe-area-inset-bottom) + 130px)}
+.homeseg{margin:2px 0 8px}
+.seg{padding:3px;margin-bottom:10px}
+.seg button{padding:6px 2px;font-size:15px}
+.card{padding:13px 14px 12px;margin-bottom:10px;border-radius:18px}
+.card h2{font-size:15.5px;margin-bottom:6px}
+.big{font-size:28px;margin:0 0 2px}
+.subline{font-size:13px}
+.sum2{gap:6px}
+.sum2 div,.grid-auto>div{padding:6px 4px;border-radius:12px}
+.sum2 span{font-size:11.5px}.sum2 b{font-size:15px}
+.ownbar{height:10px!important}
+.legend{gap:3px 10px;margin-top:7px;font-size:12.5px}
+.catrow{grid-template-columns:30px 1fr auto;gap:1px 8px;padding:4px 0}
+.catrow>span:first-child{width:30px;height:30px;border-radius:10px;font-size:16px!important}
+.catrow .nm,.catrow .v{font-size:14.5px}
+.catrow .v small{font-size:11px}
+.catrow .bar{height:6px}
+.chips{gap:5px}
+.chip,.card .chip{padding:4px 11px;font-size:14px}
+.statsbar{padding:11px 14px;font-size:15px;margin-bottom:10px}
+.row{padding:7px 0}
+.row .ico{width:32px;height:32px;font-size:16px}
+.dayhead{margin:10px 4px 4px;font-size:14px}
+nav.tabs{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;padding:0 4px env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(120,90,40,.10)}
+nav.tabs button{margin:4px 2px;padding:4px 0 3px;font-size:12px;border-radius:12px}
+nav.tabs button .e{font-size:18px}
+#fab{width:52px;height:52px;font-size:28px;bottom:calc(env(safe-area-inset-bottom) + 70px)}
+.sheet h3{font-size:18px}
+label.f{margin:10px 0 5px}
+.amtbox input{font-size:28px}
+.owners button{padding:8px 2px}
+.methods button{padding:7px 8px}
+.catgrid button{padding:6px 2px}
+
+header{padding:calc(env(safe-area-inset-top) + 4px) 10px 2px}
+main{padding:0 8px calc(env(safe-area-inset-bottom) + 120px)}
+.homeseg{margin:0 0 6px}
+.seg{margin-bottom:6px}
+.card{padding:10px 12px 10px;margin-bottom:7px;border-radius:16px}
+.card h2{margin-bottom:4px}
+.big{margin:0}
+.sum2{margin-top:6px!important}
+.legend{margin-top:5px}
+.ownbar{margin-top:0}
+.chips{margin-bottom:2px}
+.catrow{padding:3px 0}
+.statsbar{padding:9px 12px;margin-bottom:7px;border-radius:16px}
+.sectitle{margin:10px 4px 3px}
+.dayhead{margin:8px 4px 3px}
+.btnrow{margin-top:8px}
+.addbtn{padding:9px}
+.sheet{padding:6px 14px calc(env(safe-area-inset-bottom) + 14px)}
+.grab{margin:2px auto 8px}
+.formtop{margin-bottom:6px}
+label.f{margin:8px 0 4px}
+.btns.sticky{margin:12px -14px calc(-14px - env(safe-area-inset-bottom));padding:8px 14px calc(env(safe-area-inset-bottom) + 10px)}
+.setrow{padding:9px 0}
+
+.incm{border-radius:16px}
+.inchead{padding:10px 12px}
+.incbody{padding:0 12px 8px}
+.incrow{padding:6px 0}
+.inctbl th,.inctbl td{padding:6px 7px}
+.inctbl th:first-child{padding-left:10px}
+.notice{padding:8px 10px}
+.searchrow{margin-bottom:6px}
+.searchrow .inp{padding:8px 10px}
+.filterbar{padding:7px 10px;margin-bottom:6px;box-shadow:none;border:0}
+.trend{height:110px;padding-top:14px}
+.smsitem{padding:8px 10px;margin-top:8px}
+.smsgrid{gap:5px;margin-top:6px}
+.grid-auto{gap:6px}
+.cmprow{padding:6px 0}
+.subrows{margin:0 0 6px 38px;padding:2px 10px}
+.subrow{padding:5px 0}
+.empty{padding:12px 0}
+.smsgrid select,.smsgrid input{border:1.5px solid #ece4d3}
+.sum2 div,.sum3 div{border:0}
 </style>
 </head>
 <body>
@@ -425,7 +544,7 @@ label.f{color:#222;font-weight:700}
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.28f';
+const APP_VERSION = '2026.12.28g';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
@@ -985,7 +1104,7 @@ function render(){
   $('#monthLabel').innerHTML = esc(monthLabel(curM)) + (curM!==thisMonth() ? ' <small class="backnow">이번 달 ↩</small>' : '');
   $('#monthNav').classList.toggle('hidden', tab==='settings' || tab==='inc');
   $('#fab').classList.toggle('hidden', tab==='settings' || tab==='inc');
-  $('#fab').style.background = tab==='save' ? 'var(--sky)' : '';
+  $('#fab').style.background = tab==='save' ? '#6f9dff' : '';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
   $('#view').innerHTML = ({home:renderHome, save:renderSave, inc:renderIncome, settings:renderSettings})[tab]();
 }
