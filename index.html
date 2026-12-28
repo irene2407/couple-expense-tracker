@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff8e8">
+<meta name="theme-color" content="#f7f5f1">
 <title>우리집 가계부</title>
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -543,6 +543,73 @@ main{padding:0 12px calc(env(safe-area-inset-bottom) + 96px)}
 .catrow{padding:5px 0;gap:3px 10px}
 .row{padding:9px 0}
 .morebtn{background:none;padding:4px 0 0;margin-top:2px;font-size:13px;color:var(--faint);border-radius:0}
+
+/* ===== 🎀 눈 편한 + 아기자기 (2026.12.29) — 사용자: '시각적으로 피로' → 색 수·굵은 글씨 줄이고, 귀여움은 주아체·파스텔 아이콘·둥근 모양으로 ===== */
+/* ===== 눈 편한 버전 (시안) ===== */
+:root{--bg:#f7f5f1;--line:#ece8e1;--sub:#6f6a63;--faint:#a39d94}
+html,body,header{background:var(--bg)}
+.card.hero,.card.hero-y,.card.hero-m,.card.hero-p,.card.hero-b{background:#fff}
+.card{box-shadow:0 1px 3px rgba(60,40,20,.06)}
+.card.hero .sum2 div,.sum2 div,.sum3 div,.grid-auto>div{background:#f7f5f1}
+.catrow .nm,.seg button,nav.tabs button,.chip,.statsbar>span,.amtbox span,.catgrid button,.addbtn,.btns button,.dayhead,.subrow .nm,.cmprow .nm,.inctbl th,.filterbar b,#fab{
+  font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif!important;font-weight:600!important;font-synthesis:weight}
+.catrow .nm{font-weight:600!important}
+.catrow .v,.subrow .v,.row .amt,.sum2 b{font-weight:700!important}
+.dayhead{color:var(--sub)}
+
+.catrow .bar,.subrow .bar,.bar{background:#f1ede6;height:5px}
+.catrow .bar i,.subrow .bar i{background:#f2a0c4!important;opacity:1}
+.ownbar{height:12px!important}
+.chip,.card .chip{background:#f3efe8;color:var(--sub)}
+.chip.on,.card .chip.on{background:#3a3530;color:#fff}
+.seg{background:#efebe4}
+.seg button.on{color:#3a3530}
+.row .amt.exp{color:#3a3530}
+.statsbar{background:#fff}
+nav.tabs button{color:#8f897f}
+nav.tabs button.on{color:#3a3530}
+.addbtn,.addbtn.dep,.addbtn.inv{background:#f3efe8;color:#3a3530}
+.catgrid button,.methods button,.owners button{background:#f6f3ee}
+.catgrid .subbox{background:#f7f3ec}
+
+/* 아기자기 살리기 */
+.catrow .nm,.chip,nav.tabs button,.seg button,.statsbar>span,.dayhead,.subrow .nm,.catgrid button,.addbtn,.btns button{
+  font-family:Jua,"Pretendard Variable",Pretendard,sans-serif!important;font-weight:400!important;font-synthesis:none}
+.catrow .nm{font-size:15px}
+.catrow>span:first-child,.row .ico{filter:saturate(.75)}
+.chip.on,.card .chip.on{background:#ffe1ef;color:#d6337f}
+.seg button.on{color:#e2448f}
+nav.tabs button.on{color:#e2448f}
+.card.hero-y{background:linear-gradient(180deg,#fff7d9 0%,#fff 46%)}
+.card.hero-m{background:linear-gradient(180deg,#e3f8ef 0%,#fff 46%)}
+.card.hero-p{background:linear-gradient(180deg,#f0eaff 0%,#fff 46%)}
+.card.hero-b{background:linear-gradient(180deg,#e6f1ff 0%,#fff 46%)}
+.catrow .bar,.subrow .bar{height:7px;border-radius:99px}
+.catrow .bar i,.subrow .bar i{border-radius:99px;background:linear-gradient(90deg,#ffc6dd,#f78fbd)!important}
+.dayhead{display:flex;align-items:center}
+.addbtn{background:#fff0f6;color:#d6337f}
+
+/* 더 귀엽게 */
+.card{border-radius:22px;box-shadow:0 3px 12px rgba(255,140,180,.10)}
+.statsbar{border-radius:22px}
+.card.hero{position:relative;overflow:hidden}
+.card.hero-y{background:linear-gradient(160deg,#fff1c9 0%,#fff6e3 35%,#fff 70%)}
+.card.hero-m{background:linear-gradient(160deg,#d8f6e8 0%,#fff 65%)}
+.card.hero-p{background:linear-gradient(160deg,#ebe2ff 0%,#fff 65%)}
+.card.hero-b{background:linear-gradient(160deg,#dcecff 0%,#fff 65%)}
+.subline{display:inline-block;background:#fff;border-radius:99px;padding:2px 10px;margin-top:2px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.sum2 div{border-radius:16px}
+.catrow>span:first-child,.row .ico{border-radius:50%!important;filter:none}
+.catrow .bar,.subrow .bar{height:8px}
+.chip,.card .chip{border-radius:99px;padding:4px 12px}
+.seg,.seg button{border-radius:99px}
+.dayhead>span:first-child,.dayhead>b:first-child{background:#fff;border-radius:99px;padding:1px 9px}
+nav.tabs button .e{font-size:20px}
+nav.tabs button.on .e{background:#ffe1ef;transform:translateY(-1px)}
+#fab{box-shadow:0 6px 16px rgba(255,111,174,.45)}
+.row{border-radius:18px}
+.tag{border-radius:99px}
+.catgrid button,.methods button,.owners button{border-radius:16px}
 </style>
 </head>
 <body>
@@ -566,7 +633,7 @@ main{padding:0 12px calc(env(safe-area-inset-bottom) + 96px)}
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026.12.28h';
+const APP_VERSION = '2026.12.29';
 const KEY = 'couple-ledger-v2';
 
 /* ---------- 기본 데이터 ---------- */
